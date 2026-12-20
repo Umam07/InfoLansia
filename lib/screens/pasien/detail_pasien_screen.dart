@@ -248,28 +248,18 @@ class _DetailPasienScreenState extends State<DetailPasienScreen> {
           child: Row(
             children: [
               // Back Button
-              _SpringButton(
-                onTap: () => Navigator.pop(context),
-                child: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(12.0),
-                    border: Border.all(
-                      color: AppColors.borderSubtle,
-                      width: 1.0,
-                    ),
-                  ),
-                  alignment: Alignment.center,
-                  child: const Icon(
-                    Icons.arrow_back_rounded,
-                    color: AppColors.textPrimary,
-                    size: 20.0,
-                  ),
+              IconButton(
+                onPressed: () => Navigator.pop(context),
+                icon: const Icon(
+                  Icons.arrow_back_rounded,
+                  color: AppColors.textPrimary,
+                  size: 22.0,
                 ),
+                tooltip: 'Kembali',
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
               ),
-              const SizedBox(width: 16.0),
+              const SizedBox(width: 10.0),
               // Title
               Expanded(
                 child: Text(

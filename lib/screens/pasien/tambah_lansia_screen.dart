@@ -443,25 +443,28 @@ class _TambahLansiaScreenState extends State<TambahLansiaScreen> {
                     ),
                   ),
                   const SizedBox(height: 24.0),
-                  _SpringButton(
-                    onTap: () {
-                      Navigator.pop(dialogContext); // Close dialog
-                      Navigator.pop(context, {'success': true}); // Pop screen back to PasienScreen
-                    },
-                    child: Container(
-                      width: double.infinity,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        color: AppColors.primary,
-                        borderRadius: BorderRadius.circular(14.0),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 52,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shadowColor: Colors.transparent,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
                       ),
-                      alignment: Alignment.center,
+                      onPressed: () {
+                        Navigator.pop(dialogContext); // Close dialog
+                        Navigator.pop(context, {'success': true}); // Pop screen back to PasienScreen
+                      },
                       child: Text(
                         'Kembali ke Menu Pasien',
                         style: GoogleFonts.plusJakartaSans(
-                          fontSize: 14,
+                          fontSize: 15,
                           fontWeight: FontWeight.w700,
-                          color: Colors.white,
                         ),
                       ),
                     ),
@@ -489,10 +492,7 @@ class _TambahLansiaScreenState extends State<TambahLansiaScreen> {
         behavior: HitTestBehavior.translucent,
         child: Scaffold(
           backgroundColor: AppColors.backgroundAlt,
-          appBar: PreferredSize(
-            preferredSize: const Size.fromHeight(64.0),
-            child: _buildAppBar(context),
-          ),
+          appBar: _buildAppBar(context),
           body: Form(
             key: _formKey,
             child: SingleChildScrollView(
@@ -502,96 +502,23 @@ class _TambahLansiaScreenState extends State<TambahLansiaScreen> {
               padding: EdgeInsets.only(
                 left: 20.0,
                 right: 20.0,
-                top: 20.0,
+                top: 16.0,
                 bottom: 32.0 + MediaQuery.of(context).padding.bottom,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Shortcut Impor Massal Excel
-                  InkWell(
-                    onTap: () async {
-                      final result = await Navigator.push<int>(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const ImportPasienScreen(),
-                        ),
-                      );
-                      if (result != null && result > 0 && context.mounted) {
-                        Navigator.pop(context, {'success': true});
-                      }
-                    },
-                    borderRadius: BorderRadius.circular(16.0),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 14.0),
-                      decoration: BoxDecoration(
-                        color: AppColors.primary.withValues(alpha: 0.08),
-                        borderRadius: BorderRadius.circular(16.0),
-                        border: Border.all(
-                          color: AppColors.primary.withValues(alpha: 0.25),
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 38,
-                            height: 38,
-                            decoration: BoxDecoration(
-                              color: AppColors.primary,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: const Icon(
-                              Icons.table_chart_rounded,
-                              color: Colors.white,
-                              size: 20,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Punya Banyak Data Warga?',
-                                  style: GoogleFonts.plusJakartaSans(
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.primary,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  'Impor sekaligus lewat file Excel (.xlsx)',
-                                  style: GoogleFonts.plusJakartaSans(
-                                    fontSize: 12,
-                                    color: AppColors.textSecondary,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const Icon(
-                            Icons.arrow_forward_ios_rounded,
-                            size: 14,
-                            color: AppColors.primary,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                  // Subtle Excel Import Shortcut
+                  _buildExcelImportRow(context),
                   const SizedBox(height: 16.0),
 
-                  // Bento Card 1: Data Identitas Lansia
-                  _buildIdentityCard(context),
-                  const SizedBox(height: 18.0),
+                  // Unified Clean Form Card
+                  _buildFormCard(context),
+                  const SizedBox(height: 16.0),
 
-                  // Bento Card 2: Alamat Domisili
-                  _buildAddressCard(),
-                  const SizedBox(height: 18.0),
-
-                  // Info Disclaimer Card
-                  _buildInfoCard(),
-                  const SizedBox(height: 28.0),
+                  // Minimalist Helper Note
+                  _buildInfoNote(),
+                  const SizedBox(height: 24.0),
 
                   // Primary CTA Submit Button
                   _buildSubmitButton(),
@@ -604,74 +531,85 @@ class _TambahLansiaScreenState extends State<TambahLansiaScreen> {
     );
   }
 
-  // Top App Bar
-  Widget _buildAppBar(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
-        border: Border(
-          bottom: BorderSide(
-            color: AppColors.borderSubtle.withValues(alpha: 0.6),
-            width: 1.0,
-          ),
+  // Clean Minimalist AppBar
+  PreferredSizeWidget _buildAppBar(BuildContext context) {
+    return AppBar(
+      backgroundColor: AppColors.backgroundAlt,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      centerTitle: false,
+      leadingWidth: 56,
+      leading: IconButton(
+        onPressed: () => Navigator.pop(context),
+        icon: const Icon(
+          Icons.arrow_back_rounded,
+          color: AppColors.textPrimary,
+          size: 22.0,
+        ),
+        tooltip: 'Kembali',
+      ),
+      title: Text(
+        'Tambah Lansia Baru',
+        style: GoogleFonts.plusJakartaSans(
+          fontSize: 18,
+          fontWeight: FontWeight.w700,
+          color: AppColors.textPrimary,
+          letterSpacing: -0.3,
         ),
       ),
-      child: SafeArea(
+    );
+  }
+
+  // Understated Excel Import Shortcut
+  Widget _buildExcelImportRow(BuildContext context) {
+    return Material(
+      color: AppColors.surfaceContainerLowest,
+      borderRadius: BorderRadius.circular(14.0),
+      child: InkWell(
+        onTap: () async {
+          final result = await Navigator.push<int>(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const ImportPasienScreen(),
+            ),
+          );
+          if (result != null && result > 0 && context.mounted) {
+            Navigator.pop(context, {'success': true});
+          }
+        },
+        borderRadius: BorderRadius.circular(14.0),
         child: Container(
-          height: 64.0,
-          padding: const EdgeInsets.symmetric(horizontal: 16.0),
+          padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 12.0),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14.0),
+            border: Border.all(
+              color: AppColors.borderSubtle.withValues(alpha: 0.8),
+              width: 1.0,
+            ),
+          ),
           child: Row(
             children: [
-              _SpringButton(
-                onTap: () => Navigator.pop(context),
-                child: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(12.0),
-                    border: Border.all(
-                      color: AppColors.borderSubtle,
-                      width: 1.0,
-                    ),
-                  ),
-                  alignment: Alignment.center,
-                  child: const Icon(
-                    Icons.arrow_back_rounded,
+              const Icon(
+                Icons.table_chart_outlined,
+                color: AppColors.primary,
+                size: 20,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Impor banyak data dari Excel (.xlsx)',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
                     color: AppColors.textPrimary,
-                    size: 20.0,
                   ),
                 ),
               ),
-              const SizedBox(width: 16.0),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Tambah Lansia Baru',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimary,
-                        letterSpacing: -0.3,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                      maxLines: 1,
-                    ),
-                    Text(
-                      'Pendaftaran Warga Lansia RW 06',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.textSecondary,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                      maxLines: 1,
-                    ),
-                  ],
-                ),
+              const Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
+                color: AppColors.textTertiary,
               ),
             ],
           ),
@@ -680,8 +618,8 @@ class _TambahLansiaScreenState extends State<TambahLansiaScreen> {
     );
   }
 
-  // Bento Card 1: Identitas Lansia (Nama, Gender, Tanggal Lahir)
-  Widget _buildIdentityCard(BuildContext context) {
+  // Unified Clean Form Card (Flat, Bordered, Zero Shadow)
+  Widget _buildFormCard(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(20.0),
       decoration: BoxDecoration(
@@ -691,119 +629,48 @@ class _TambahLansiaScreenState extends State<TambahLansiaScreen> {
           color: AppColors.borderSubtle.withValues(alpha: 0.8),
           width: 1.0,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 12,
-            offset: const Offset(0, 3),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildCardHeader('Identitas Warga Lansia'),
-          const SizedBox(height: 18.0),
-
-          // 1. Nama Lengkap Field
-          _buildFieldLabel('Nama Lengkap Sesuai KTP'),
+          // 1. Nama Lengkap
+          _buildFieldLabel('Nama Lengkap'),
           const SizedBox(height: 8.0),
           _buildNameField(),
-          const SizedBox(height: 18.0),
+          const SizedBox(height: 20.0),
 
-          // 2. Jenis Kelamin Selector
+          // 2. Jenis Kelamin
           _buildFieldLabel('Jenis Kelamin'),
           const SizedBox(height: 8.0),
           _buildGenderSelector(),
-          const SizedBox(height: 18.0),
+          const SizedBox(height: 20.0),
 
-          // 3. Tanggal Lahir Field
+          // 3. Tanggal Lahir
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               _buildFieldLabel('Tanggal Lahir'),
               if (_calculatedAge != null)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 2.0),
-                  decoration: BoxDecoration(
-                    color: AppColors.primary.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(6.0),
-                  ),
-                  child: Text(
-                    '$_calculatedAge Tahun',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.primary,
-                    ),
+                Text(
+                  '$_calculatedAge Tahun',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primary,
                   ),
                 ),
             ],
           ),
           const SizedBox(height: 8.0),
           _buildDateField(context),
-        ],
-      ),
-    );
-  }
+          const SizedBox(height: 20.0),
 
-  // Bento Card 2: Alamat Domisili
-  Widget _buildAddressCard() {
-    return Container(
-      padding: const EdgeInsets.all(20.0),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(20.0),
-        border: Border.all(
-          color: AppColors.borderSubtle.withValues(alpha: 0.8),
-          width: 1.0,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 12,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildCardHeader('Alamat Tempat Tinggal'),
-          const SizedBox(height: 18.0),
-
-          // 4. Alamat Lengkap Field
-          _buildFieldLabel('Alamat Lengkap Domisili'),
+          // 4. Alamat Domisili
+          _buildFieldLabel('Alamat Domisili'),
           const SizedBox(height: 8.0),
           _buildAddressField(),
         ],
       ),
-    );
-  }
-
-  // Card Header with vertical accent
-  Widget _buildCardHeader(String title) {
-    return Row(
-      children: [
-        Container(
-          width: 4,
-          height: 18,
-          decoration: BoxDecoration(
-            color: AppColors.primary,
-            borderRadius: BorderRadius.circular(2),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Text(
-          title,
-          style: GoogleFonts.plusJakartaSans(
-            fontSize: 15.5,
-            fontWeight: FontWeight.w800,
-            color: AppColors.textPrimary,
-            letterSpacing: -0.2,
-          ),
-        ),
-      ],
     );
   }
 
@@ -812,8 +679,8 @@ class _TambahLansiaScreenState extends State<TambahLansiaScreen> {
       label,
       style: GoogleFonts.plusJakartaSans(
         fontSize: 13,
-        fontWeight: FontWeight.w700,
-        color: AppColors.textPrimary,
+        fontWeight: FontWeight.w600,
+        color: AppColors.textSecondary,
       ),
     );
   }
@@ -824,13 +691,12 @@ class _TambahLansiaScreenState extends State<TambahLansiaScreen> {
       controller: _nameController,
       textCapitalization: TextCapitalization.words,
       style: GoogleFonts.plusJakartaSans(
-        fontSize: 14,
+        fontSize: 14.5,
         fontWeight: FontWeight.w600,
         color: AppColors.textPrimary,
       ),
       decoration: _buildInputDecoration(
-        hint: 'Contoh: Siti Aminah',
-        prefixIcon: Icons.person_outline_rounded,
+        hint: 'Nama sesuai KTP, mis. Siti Aminah',
       ),
       validator: (value) {
         if (value == null || value.trim().isEmpty) {
@@ -844,118 +710,97 @@ class _TambahLansiaScreenState extends State<TambahLansiaScreen> {
     );
   }
 
-  // Segmented Gender Selector (Zero Glow, Clean Active State)
+  // Clean Unified Segmented Gender Selector
   Widget _buildGenderSelector() {
     final isMale = _selectedGender == 'L';
 
     return Container(
-      height: 48.0,
+      height: 46.0,
       padding: const EdgeInsets.all(4.0),
       decoration: BoxDecoration(
         color: AppColors.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(14.0),
-        border: Border.all(
-          color: AppColors.borderSubtle,
-          width: 1.0,
-        ),
+        borderRadius: BorderRadius.circular(12.0),
       ),
       child: Row(
         children: [
-          // Laki-laki
-          Expanded(
-            child: _SpringButton(
-              onTap: () {
-                setState(() {
-                  _selectedGender = 'L';
-                });
-              },
-              child: Container(
-                decoration: BoxDecoration(
-                  color: isMale ? AppColors.tertiary : Colors.transparent,
-                  borderRadius: BorderRadius.circular(10.0),
-                ),
-                alignment: Alignment.center,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.male_rounded,
-                      size: 18,
-                      color: isMale ? Colors.white : AppColors.textSecondary,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      'Laki-laki',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 13.5,
-                        fontWeight: isMale ? FontWeight.w700 : FontWeight.w600,
-                        color: isMale ? Colors.white : AppColors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+          _buildGenderOption(
+            label: 'Laki-laki',
+            icon: Icons.male_rounded,
+            isSelected: isMale,
+            activeColor: AppColors.primary,
+            onTap: () => setState(() => _selectedGender = 'L'),
           ),
           const SizedBox(width: 4.0),
-
-          // Perempuan
-          Expanded(
-            child: _SpringButton(
-              onTap: () {
-                setState(() {
-                  _selectedGender = 'P';
-                });
-              },
-              child: Container(
-                decoration: BoxDecoration(
-                  color: !isMale ? AppColors.primary : Colors.transparent,
-                  borderRadius: BorderRadius.circular(10.0),
-                ),
-                alignment: Alignment.center,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.female_rounded,
-                      size: 18,
-                      color: !isMale ? Colors.white : AppColors.textSecondary,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      'Perempuan',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 13.5,
-                        fontWeight: !isMale ? FontWeight.w700 : FontWeight.w600,
-                        color: !isMale ? Colors.white : AppColors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+          _buildGenderOption(
+            label: 'Perempuan',
+            icon: Icons.female_rounded,
+            isSelected: !isMale,
+            activeColor: AppColors.tertiary,
+            onTap: () => setState(() => _selectedGender = 'P'),
           ),
         ],
       ),
     );
   }
 
+  Widget _buildGenderOption({
+    required String label,
+    required IconData icon,
+    required bool isSelected,
+    required Color activeColor,
+    required VoidCallback onTap,
+  }) {
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          curve: Curves.easeOut,
+          decoration: BoxDecoration(
+            color: isSelected ? activeColor : Colors.transparent,
+            borderRadius: BorderRadius.circular(9.0),
+          ),
+          alignment: Alignment.center,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
+                size: 17,
+                color: isSelected ? Colors.white : AppColors.textSecondary,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 13.5,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                  color: isSelected ? Colors.white : AppColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   // Tanggal Lahir Field
   Widget _buildDateField(BuildContext context) {
-    return _SpringButton(
+    return InkWell(
       onTap: () => _selectDate(context),
+      borderRadius: BorderRadius.circular(12.0),
       child: TextFormField(
         controller: _dateController,
-        enabled: false, // User taps the block to trigger calendar
+        enabled: false,
         style: GoogleFonts.plusJakartaSans(
-          fontSize: 14,
+          fontSize: 14.5,
           fontWeight: FontWeight.w600,
           color: AppColors.textPrimary,
         ),
         decoration: _buildInputDecoration(
-          hint: 'Pilih tanggal lahir warga',
-          prefixIcon: Icons.cake_outlined,
-          suffixIcon: Icons.calendar_month_rounded,
+          hint: 'Pilih tanggal lahir',
+          suffixIcon: Icons.calendar_today_outlined,
         ),
         validator: (value) {
           if (_selectedDate == null) {
@@ -972,16 +817,15 @@ class _TambahLansiaScreenState extends State<TambahLansiaScreen> {
     return TextFormField(
       controller: _addressController,
       maxLines: 3,
+      minLines: 2,
       style: GoogleFonts.plusJakartaSans(
         fontSize: 14,
         fontWeight: FontWeight.w500,
         color: AppColors.textPrimary,
-        height: 1.4,
+        height: 1.45,
       ),
       decoration: _buildInputDecoration(
-        hint: 'Contoh: Jl. Mawar No. 12, RT 04/RW 02, Kec. Sukasari',
-        prefixIcon: Icons.location_on_outlined,
-        isDenseMultiLine: true,
+        hint: 'Contoh: Jl. Mawar No. 12, RT 04/RW 06',
       ),
       validator: (value) {
         if (value == null || value.trim().isEmpty) {
@@ -992,35 +836,29 @@ class _TambahLansiaScreenState extends State<TambahLansiaScreen> {
     );
   }
 
-  // Info Disclaimer Card
-  Widget _buildInfoCard() {
-    return Container(
-      padding: const EdgeInsets.all(14.0),
-      decoration: BoxDecoration(
-        color: AppColors.primary.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(16.0),
-        border: Border.all(
-          color: AppColors.primary.withValues(alpha: 0.12),
-          width: 1.0,
-        ),
-      ),
+  // Minimalist Helper Note
+  Widget _buildInfoNote() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4.0),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
-            Icons.info_outline_rounded,
-            color: AppColors.primary,
-            size: 20.0,
+          const Padding(
+            padding: EdgeInsets.only(top: 1.5),
+            child: Icon(
+              Icons.info_outline_rounded,
+              color: AppColors.textTertiary,
+              size: 16.0,
+            ),
           ),
-          const SizedBox(width: 10.0),
+          const SizedBox(width: 8.0),
           Expanded(
             child: Text(
-              'Pastikan data yang dimasukkan sesuai dengan KTP untuk memudahkan integrasi riwayat skrining dan rekam medis Posyandu.',
+              'Pastikan data sesuai KTP untuk memudahkan pencatatan riwayat skrining Posyandu.',
               style: GoogleFonts.plusJakartaSans(
                 fontSize: 12.0,
                 color: AppColors.textSecondary,
-                height: 1.45,
-                fontWeight: FontWeight.w500,
+                height: 1.4,
               ),
             ),
           ),
@@ -1054,166 +892,74 @@ class _TambahLansiaScreenState extends State<TambahLansiaScreen> {
                   strokeWidth: 2.4,
                 ),
               )
-            : Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(
-                    Icons.person_add_alt_1_rounded,
-                    size: 20,
-                    color: Colors.white,
-                  ),
-                  const SizedBox(width: 8.0),
-                  Text(
-                    _isSuccess ? 'Data Tersimpan' : 'Daftar Lansia Baru',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                    ),
-                  ),
-                ],
+            : Text(
+                _isSuccess ? 'Data Tersimpan' : 'Simpan Data Lansia',
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                ),
               ),
       ),
     );
   }
 
-  // Premium Input Decoration
+  // Clean Minimalist Input Decoration
   InputDecoration _buildInputDecoration({
     required String hint,
-    IconData? prefixIcon,
     IconData? suffixIcon,
-    bool isDenseMultiLine = false,
   }) {
     return InputDecoration(
       hintText: hint,
       hintStyle: GoogleFonts.plusJakartaSans(
-        color: AppColors.outline.withValues(alpha: 0.7),
+        color: AppColors.textTertiary,
         fontSize: 13.5,
-        fontWeight: FontWeight.w500,
+        fontWeight: FontWeight.w400,
       ),
-      prefixIcon: prefixIcon != null
-          ? Padding(
-              padding: EdgeInsets.only(
-                left: 14.0,
-                right: 10.0,
-                top: isDenseMultiLine ? 14.0 : 0.0,
-              ),
-              child: Align(
-                alignment: isDenseMultiLine ? Alignment.topCenter : Alignment.center,
-                widthFactor: 1.0,
-                child: Icon(
-                  prefixIcon,
-                  color: AppColors.primary,
-                  size: 20.0,
-                ),
-              ),
-            )
-          : null,
       suffixIcon: suffixIcon != null
-          ? Padding(
-              padding: const EdgeInsets.only(right: 14.0),
-              child: Icon(
-                suffixIcon,
-                color: AppColors.outline,
-                size: 20.0,
-              ),
+          ? Icon(
+              suffixIcon,
+              color: AppColors.textTertiary,
+              size: 18.0,
             )
           : null,
       filled: true,
       fillColor: AppColors.surfaceContainerLow,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 14.0),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 13.0),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14.0),
+        borderRadius: BorderRadius.circular(12.0),
         borderSide: BorderSide(
-          color: AppColors.borderSubtle.withValues(alpha: 0.8),
+          color: AppColors.borderSubtle.withValues(alpha: 0.6),
           width: 1.0,
         ),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14.0),
+        borderRadius: BorderRadius.circular(12.0),
         borderSide: const BorderSide(
           color: AppColors.primary,
-          width: 1.5,
+          width: 1.4,
         ),
       ),
       errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14.0),
+        borderRadius: BorderRadius.circular(12.0),
         borderSide: const BorderSide(
           color: AppColors.error,
           width: 1.0,
         ),
       ),
       focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14.0),
+        borderRadius: BorderRadius.circular(12.0),
         borderSide: const BorderSide(
           color: AppColors.error,
-          width: 1.5,
+          width: 1.4,
         ),
       ),
       disabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14.0),
+        borderRadius: BorderRadius.circular(12.0),
         borderSide: BorderSide(
-          color: AppColors.borderSubtle.withValues(alpha: 0.8),
+          color: AppColors.borderSubtle.withValues(alpha: 0.6),
           width: 1.0,
         ),
-      ),
-    );
-  }
-}
-
-// Spring Button
-class _SpringButton extends StatefulWidget {
-  final Widget child;
-  final VoidCallback onTap;
-
-  const _SpringButton({
-    required this.child,
-    required this.onTap,
-  });
-
-  @override
-  State<_SpringButton> createState() => _SpringButtonState();
-}
-
-class _SpringButtonState extends State<_SpringButton>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-  late final Animation<double> _scale;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 100),
-      lowerBound: 0.96,
-      upperBound: 1.0,
-      value: 1.0,
-    );
-    _scale = CurvedAnimation(
-      parent: _controller,
-      curve: Curves.easeInOut,
-    );
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTapDown: (_) => _controller.reverse(),
-      onTapUp: (_) {
-        _controller.forward();
-        widget.onTap();
-      },
-      onTapCancel: () => _controller.forward(),
-      child: ScaleTransition(
-        scale: _scale,
-        child: widget.child,
       ),
     );
   }

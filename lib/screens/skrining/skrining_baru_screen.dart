@@ -5,7 +5,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:drift/drift.dart' as drift;
 
 import '../../theme.dart';
-import '../../widgets/medical_disclaimer_card.dart';
 import '../../constants/medical_guidelines.dart';
 import '../../database/app_database.dart';
 import '../../services/sync_service.dart';
@@ -435,21 +434,19 @@ class _SkriningBaruScreenState extends State<SkriningBaruScreen> {
                     const SizedBox(height: 20.0),
 
                     // Vital Signs Section
-                    _buildSectionHeader('Tanda Vital'),
+                    _buildSectionHeader('Tanda Vital', trailing: 'Opsional'),
                     const SizedBox(height: 8.0),
                     _buildVitalSignsCard(),
                     const SizedBox(height: 20.0),
 
                     // Lab Results Section (Hb removed)
-                    _buildSectionHeader('Hasil Laboratorium (Opsional)'),
+                    _buildSectionHeader('Hasil Laboratorium', trailing: 'Opsional'),
                     const SizedBox(height: 8.0),
                     _buildLabResultsCard(),
-                    const SizedBox(height: 28.0),
+                    const SizedBox(height: 24.0),
 
                     // Save Button (Squircle, height: 52, zero glow, zero gradient)
                     _buildSaveButton(),
-                    const SizedBox(height: 16.0),
-                    const MedicalDisclaimerCard(showSourcesList: true),
                   ],
                 ),
               ),
@@ -480,32 +477,22 @@ class _SkriningBaruScreenState extends State<SkriningBaruScreen> {
           ),
           child: Row(
             children: [
-              _SpringButton(
-                onTap: () {
+              IconButton(
+                onPressed: () {
                   FocusScope.of(context).unfocus();
                   FocusManager.instance.primaryFocus?.unfocus();
                   Navigator.pop(context);
                 },
-                child: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(12.0),
-                    border: Border.all(
-                      color: AppColors.borderSubtle,
-                      width: 1.0,
-                    ),
-                  ),
-                  alignment: Alignment.center,
-                  child: const Icon(
-                    Icons.arrow_back_rounded,
-                    color: AppColors.textPrimary,
-                    size: 20.0,
-                  ),
+                icon: const Icon(
+                  Icons.arrow_back_rounded,
+                  color: AppColors.textPrimary,
+                  size: 22.0,
                 ),
+                tooltip: 'Kembali',
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
               ),
-              const SizedBox(width: 14.0),
+              const SizedBox(width: 8.0),
               Expanded(
                 child: Text(
                   'Input Skrining Baru',
@@ -617,72 +604,84 @@ class _SkriningBaruScreenState extends State<SkriningBaruScreen> {
   }
 
   // Section Label Heading
-  Widget _buildSectionHeader(String title) {
+  Widget _buildSectionHeader(String title, {String? trailing}) {
     return Padding(
-      padding: const EdgeInsets.only(left: 2.0),
-      child: Text(
-        title,
-        style: GoogleFonts.plusJakartaSans(
-          fontSize: 13,
-          fontWeight: FontWeight.w700,
-          color: AppColors.textPrimary,
-        ),
+      padding: const EdgeInsets.symmetric(horizontal: 2.0),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            title,
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textPrimary,
+            ),
+          ),
+          if (trailing != null)
+            Text(
+              trailing,
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w500,
+                color: AppColors.textTertiary,
+              ),
+            ),
+        ],
       ),
     );
   }
 
-  // Service Date Selection Card
+  // Service Date Selection Card (Single-layer minimalist card)
   Widget _buildServiceDateCard() {
-    return Container(
-      padding: const EdgeInsets.all(16.0),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(16.0),
-        border: Border.all(
-          color: AppColors.borderSubtle,
-          width: 1.0,
-        ),
-      ),
-      child: _SpringButton(
-        onTap: () => _selectDate(context),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 12.0),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceContainerLow,
-            borderRadius: BorderRadius.circular(12.0),
-            border: Border.all(
-              color: AppColors.borderSubtle,
-              width: 1.0,
-            ),
+    return _SpringButton(
+      onTap: () => _selectDate(context),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 14.0),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceContainerLowest,
+          borderRadius: BorderRadius.circular(16.0),
+          border: Border.all(
+            color: AppColors.borderSubtle,
+            width: 1.0,
           ),
-          child: Row(
-            children: [
-              const Icon(
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: AppColors.primary.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(10.0),
+              ),
+              alignment: Alignment.center,
+              child: const Icon(
                 Icons.calendar_today_rounded,
                 color: AppColors.primary,
-                size: 18,
+                size: 17,
               ),
-              const SizedBox(width: 12.0),
-              Expanded(
-                child: Text(
-                  _dateController.text,
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-              ),
-              Text(
-                'Ubah',
+            ),
+            const SizedBox(width: 12.0),
+            Expanded(
+              child: Text(
+                _dateController.text,
                 style: GoogleFonts.plusJakartaSans(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.primary,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textPrimary,
                 ),
               ),
-            ],
-          ),
+            ),
+            Text(
+              'Ubah',
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: AppColors.primary,
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -771,7 +770,7 @@ class _SkriningBaruScreenState extends State<SkriningBaruScreen> {
               child: Container(
                 height: 48.0,
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceContainerLow,
+                  color: AppColors.backgroundAlt,
                   borderRadius: BorderRadius.circular(12.0),
                   border: Border.all(
                     color: AppColors.borderSubtle,
@@ -805,7 +804,7 @@ class _SkriningBaruScreenState extends State<SkriningBaruScreen> {
                         decoration: InputDecoration(
                           hintText: '120',
                           hintStyle: GoogleFonts.plusJakartaSans(
-                            color: AppColors.outline,
+                            color: AppColors.textTertiary,
                             fontSize: 14,
                             fontWeight: FontWeight.w500,
                           ),
@@ -853,7 +852,7 @@ class _SkriningBaruScreenState extends State<SkriningBaruScreen> {
               child: Container(
                 height: 48.0,
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceContainerLow,
+                  color: AppColors.backgroundAlt,
                   borderRadius: BorderRadius.circular(12.0),
                   border: Border.all(
                     color: AppColors.borderSubtle,
@@ -883,7 +882,7 @@ class _SkriningBaruScreenState extends State<SkriningBaruScreen> {
                         decoration: InputDecoration(
                           hintText: '80',
                           hintStyle: GoogleFonts.plusJakartaSans(
-                            color: AppColors.outline,
+                            color: AppColors.textTertiary,
                             fontSize: 14,
                             fontWeight: FontWeight.w500,
                           ),
@@ -913,15 +912,6 @@ class _SkriningBaruScreenState extends State<SkriningBaruScreen> {
               ),
             ),
           ],
-        ),
-        const SizedBox(height: 6.0),
-        Text(
-          'Ketik angka Sistolik (SYS) lalu Diastolik (DIA) tanpa perlu simbol garis miring.',
-          style: GoogleFonts.plusJakartaSans(
-            fontSize: 11,
-            fontWeight: FontWeight.w500,
-            color: AppColors.textSecondary,
-          ),
         ),
       ],
     );
@@ -975,6 +965,7 @@ class _SkriningBaruScreenState extends State<SkriningBaruScreen> {
             suffixText: 'mg/dL',
             controller: _uricAcidController,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            textInputAction: TextInputAction.done,
           ),
         ],
       ),
@@ -988,6 +979,7 @@ class _SkriningBaruScreenState extends State<SkriningBaruScreen> {
     required String suffixText,
     required TextEditingController controller,
     required TextInputType keyboardType,
+    TextInputAction textInputAction = TextInputAction.next,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1004,7 +996,7 @@ class _SkriningBaruScreenState extends State<SkriningBaruScreen> {
         Container(
           height: 48.0,
           decoration: BoxDecoration(
-            color: AppColors.surfaceContainerLow,
+            color: AppColors.backgroundAlt,
             borderRadius: BorderRadius.circular(12.0),
             border: Border.all(
               color: AppColors.borderSubtle,
@@ -1014,6 +1006,7 @@ class _SkriningBaruScreenState extends State<SkriningBaruScreen> {
           child: TextFormField(
             controller: controller,
             keyboardType: keyboardType,
+            textInputAction: textInputAction,
             style: GoogleFonts.plusJakartaSans(
               fontSize: 13.5,
               fontWeight: FontWeight.w600,
@@ -1022,7 +1015,7 @@ class _SkriningBaruScreenState extends State<SkriningBaruScreen> {
             decoration: InputDecoration(
               hintText: hint,
               hintStyle: GoogleFonts.plusJakartaSans(
-                color: AppColors.outline,
+                color: AppColors.textTertiary,
                 fontSize: 13.5,
                 fontWeight: FontWeight.w500,
               ),

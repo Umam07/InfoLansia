@@ -26,15 +26,6 @@ class _PasienScreenState extends State<PasienScreen> {
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
   String _searchQuery = '';
-  String _selectedCategory = 'Semua';
-
-  List<String> get _categories => const [
-    'Semua',
-    'Laki-laki',
-    'Perempuan',
-    'Hipertensi',
-    'Diabetes',
-  ];
 
   List<Map<String, dynamic>> _allPatients = [];
   bool _isLoading = true;
@@ -42,11 +33,17 @@ class _PasienScreenState extends State<PasienScreen> {
   @override
   void initState() {
     super.initState();
+    _searchFocusNode.addListener(_onSearchFocusChange);
     _fetchPatients();
+  }
+
+  void _onSearchFocusChange() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    _searchFocusNode.removeListener(_onSearchFocusChange);
     _searchController.dispose();
     _searchFocusNode.dispose();
     super.dispose();
@@ -190,26 +187,16 @@ class _PasienScreenState extends State<PasienScreen> {
   int get _femaleCount => _allPatients.where((p) => p['gender'] == 'Perempuan').length;
 
   List<Map<String, dynamic>> get _filteredPatients {
+    final q = _searchQuery.trim().toLowerCase();
+    if (q.isEmpty) return _allPatients;
     return _allPatients.where((patient) {
-      final q = _searchQuery.trim().toLowerCase();
-      final matchesSearch = q.isEmpty ||
-          patient['name'].toString().toLowerCase().contains(q) ||
+      return patient['name'].toString().toLowerCase().contains(q) ||
           patient['address'].toString().toLowerCase().contains(q);
-      if (!matchesSearch) return false;
-
-      if (_selectedCategory == 'Semua') return true;
-      if (_selectedCategory == 'Laki-laki' || _selectedCategory == 'Perempuan') {
-        return patient['gender'] == _selectedCategory;
-      }
-      return patient['category'] == _selectedCategory;
     }).toList();
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!_categories.contains(_selectedCategory)) {
-      _selectedCategory = 'Semua';
-    }
     final isKeyboardOpen = MediaQuery.of(context).viewInsets.bottom > 0;
 
     return GestureDetector(
@@ -243,7 +230,7 @@ class _PasienScreenState extends State<PasienScreen> {
                         padding: EdgeInsets.only(
                           left: 20.0,
                           right: 20.0,
-                          top: 20.0,
+                          top: 16.0,
                           bottom: isKeyboardOpen
                               ? 24.0
                               : 140.0 + MediaQuery.of(context).padding.bottom, // Space for BottomNavBar & FAB
@@ -251,9 +238,9 @@ class _PasienScreenState extends State<PasienScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            // 1. Bento Demographic Stats (Patient Management)
+                            // 1. Compact Bento Demographic Stats
                             _buildStatsOverview(),
-                            const SizedBox(height: 22.0),
+                            const SizedBox(height: 20.0),
 
                             // 2. Section Header
                             _buildPatientListHeader(),
@@ -261,13 +248,9 @@ class _PasienScreenState extends State<PasienScreen> {
 
                             // 3. Search Bar
                             _buildSearchBar(),
-                            const SizedBox(height: 12.0),
+                            const SizedBox(height: 14.0),
 
-                            // 4. Filter Chips
-                            _buildFilterChips(),
-                            const SizedBox(height: 16.0),
-
-                            // 5. Patient List
+                            // 4. Patient List
                             _buildPatientList(),
                           ],
                         ),
@@ -302,21 +285,14 @@ class _PasienScreenState extends State<PasienScreen> {
     );
   }
 
-  // Header Widget (TopAppBar style matching app branding)
+  // Header Widget (Clean hairline border, zero shadow)
   Widget _buildHeader() {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surfaceContainerLowest,
-        boxShadow: const [
-          BoxShadow(
-            color: Color.fromRGBO(0, 0, 0, 0.04),
-            blurRadius: 24,
-            offset: Offset(0, 4),
-          ),
-        ],
         border: Border(
           bottom: BorderSide(
-            color: AppColors.borderSubtle.withValues(alpha: 0.3),
+            color: AppColors.borderSubtle.withValues(alpha: 0.7),
             width: 1.0,
           ),
         ),
@@ -324,7 +300,7 @@ class _PasienScreenState extends State<PasienScreen> {
       child: SafeArea(
         bottom: false,
         child: Container(
-          height: 64.0,
+          height: 60.0,
           padding: const EdgeInsets.symmetric(horizontal: 20.0),
           child: Row(
             children: [
@@ -332,7 +308,7 @@ class _PasienScreenState extends State<PasienScreen> {
                 child: Text(
                   'Data Pasien',
                   style: GoogleFonts.plusJakartaSans(
-                    fontSize: 22,
+                    fontSize: 21,
                     fontWeight: FontWeight.w800,
                     color: AppColors.primary,
                     letterSpacing: -0.5,
@@ -348,188 +324,192 @@ class _PasienScreenState extends State<PasienScreen> {
     );
   }
 
-  // Bento Demographic Stats (Patient Management Overview, Zero Glow & Zero Gradient)
+  // Compact Bento Demographic Stats (Zero Glow & Zero Gradient)
   Widget _buildStatsOverview() {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final cardWidth = (constraints.maxWidth - 14.0) / 2;
-        return Row(
-          children: [
-            // Card 1: Total Lansia Terdaftar
-            Container(
-              width: cardWidth,
-              padding: const EdgeInsets.all(16.0),
-              decoration: BoxDecoration(
-                color: AppColors.primary,
-                borderRadius: BorderRadius.circular(20.0),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.18),
-                      borderRadius: BorderRadius.circular(10.0),
+    return Row(
+      children: [
+        // Card 1: Total Lansia Terdaftar
+        Expanded(
+          child: Container(
+            padding: const EdgeInsets.all(14.0),
+            decoration: BoxDecoration(
+              color: AppColors.primary,
+              borderRadius: BorderRadius.circular(16.0),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.18),
+                        borderRadius: BorderRadius.circular(10.0),
+                      ),
+                      child: const Icon(
+                        Icons.groups_rounded,
+                        color: Colors.white,
+                        size: 18.0,
+                      ),
                     ),
-                    child: const Icon(
-                      Icons.groups_rounded,
-                      color: Colors.white,
-                      size: 20.0,
-                    ),
-                  ),
-                  const SizedBox(height: 14.0),
-                  Text(
-                    'Total Lansia',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white.withValues(alpha: 0.9),
-                    ),
-                  ),
-                  const SizedBox(height: 4.0),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
+                    Text(
                       '$_totalPatients',
                       style: GoogleFonts.plusJakartaSans(
-                        fontSize: 26,
+                        fontSize: 24,
                         fontWeight: FontWeight.w800,
                         color: Colors.white,
                         height: 1.0,
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 4.0),
-                  Text(
-                    'Warga RW 06 Terdaftar',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w500,
-                      color: Colors.white.withValues(alpha: 0.8),
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 14.0),
-
-            // Card 2: Demografi Gender (Laki-laki & Perempuan)
-            Container(
-              width: cardWidth,
-              padding: const EdgeInsets.all(16.0),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceContainerLowest,
-                borderRadius: BorderRadius.circular(20.0),
-                border: Border.all(
-                  color: AppColors.borderSubtle,
-                  width: 1.0,
+                  ],
                 ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceContainerLow,
-                      borderRadius: BorderRadius.circular(10.0),
-                    ),
-                    child: const Icon(
-                      Icons.wc_rounded,
-                      color: AppColors.textPrimary,
-                      size: 20.0,
-                    ),
+                const SizedBox(height: 12.0),
+                Text(
+                  'Total Lansia',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
                   ),
-                  const SizedBox(height: 14.0),
-                  Text(
-                    'Jenis Kelamin',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textSecondary,
-                    ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2.0),
+                Text(
+                  'Warga RW 06 terdaftar',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                    color: Colors.white.withValues(alpha: 0.85),
                   ),
-                  const SizedBox(height: 4.0),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
-                      children: [
-                        Text(
-                          '$_maleCount',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 26,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.tertiary,
-                            height: 1.0,
-                          ),
-                        ),
-                        const SizedBox(width: 3.0),
-                        Text(
-                          'L',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.tertiary,
-                          ),
-                        ),
-                        const SizedBox(width: 8.0),
-                        Text(
-                          '•',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.outline,
-                          ),
-                        ),
-                        const SizedBox(width: 8.0),
-                        Text(
-                          '$_femaleCount',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 26,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.primary,
-                            height: 1.0,
-                          ),
-                        ),
-                        const SizedBox(width: 3.0),
-                        Text(
-                          'P',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.primary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 4.0),
-                  Text(
-                    '$_maleCount Laki-laki • $_femaleCount Perempuan',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.textSecondary,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: 12.0),
+
+        // Card 2: Demografi Gender (Laki-laki & Perempuan)
+        Expanded(
+          child: Container(
+            padding: const EdgeInsets.all(14.0),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceContainerLowest,
+              borderRadius: BorderRadius.circular(16.0),
+              border: Border.all(
+                color: AppColors.borderSubtle.withValues(alpha: 0.75),
+                width: 1.0,
               ),
             ),
-          ],
-        );
-      },
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(10.0),
+                      ),
+                      child: const Icon(
+                        Icons.wc_rounded,
+                        color: AppColors.textPrimary,
+                        size: 18.0,
+                      ),
+                    ),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          Text(
+                            '$_maleCount',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.tertiary,
+                              height: 1.0,
+                            ),
+                          ),
+                          const SizedBox(width: 2.0),
+                          Text(
+                            'L',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.tertiary,
+                            ),
+                          ),
+                          const SizedBox(width: 6.0),
+                          Text(
+                            '•',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.outline,
+                            ),
+                          ),
+                          const SizedBox(width: 6.0),
+                          Text(
+                            '$_femaleCount',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.primary,
+                              height: 1.0,
+                            ),
+                          ),
+                          const SizedBox(width: 2.0),
+                          Text(
+                            'P',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12.0),
+                Text(
+                  'Jenis Kelamin',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2.0),
+                Text(
+                  '$_maleCount Pria • $_femaleCount Wanita',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.textSecondary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -570,16 +550,18 @@ class _PasienScreenState extends State<PasienScreen> {
     );
   }
 
-  // Full-width Search Bar
+  // Full-width Search Bar with focus highlight
   Widget _buildSearchBar() {
-    return Container(
-      height: 48.0,
+    final hasFocus = _searchFocusNode.hasFocus;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 180),
+      height: 46.0,
       decoration: BoxDecoration(
         color: AppColors.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(14.0),
         border: Border.all(
-          color: AppColors.borderSubtle,
-          width: 1.0,
+          color: hasFocus ? AppColors.primary : AppColors.borderSubtle,
+          width: hasFocus ? 1.5 : 1.0,
         ),
       ),
       child: TextField(
@@ -596,9 +578,9 @@ class _PasienScreenState extends State<PasienScreen> {
             color: AppColors.outline,
             fontSize: 13.0,
           ),
-          prefixIcon: const Icon(
+          prefixIcon: Icon(
             Icons.search_rounded,
-            color: AppColors.outline,
+            color: hasFocus ? AppColors.primary : AppColors.outline,
             size: 20,
           ),
           suffixIcon: _searchQuery.isNotEmpty
@@ -613,57 +595,12 @@ class _PasienScreenState extends State<PasienScreen> {
                 )
               : null,
           border: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 12.0),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 11.0),
         ),
         style: GoogleFonts.plusJakartaSans(
           color: AppColors.textPrimary,
           fontSize: 13.0,
         ),
-      ),
-    );
-  }
-
-  // Filter Chips (Horizontal Scrollable, Solid Active States, Zero Glow)
-  Widget _buildFilterChips() {
-    return SizedBox(
-      height: 36.0,
-      child: ListView.separated(
-        key: ValueKey('pasien_chips_${_categories.length}_${_categories.join('_')}'),
-        scrollDirection: Axis.horizontal,
-        itemCount: _categories.length,
-        separatorBuilder: (context, index) => const SizedBox(width: 8.0),
-        itemBuilder: (context, index) {
-          final cat = _categories[index];
-          final isSelected = _selectedCategory == cat;
-
-          return _SpringButton(
-            onTap: () {
-              setState(() {
-                _selectedCategory = cat;
-              });
-            },
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 8.0),
-              decoration: BoxDecoration(
-                color: isSelected ? AppColors.primary : AppColors.surfaceContainerLowest,
-                borderRadius: BorderRadius.circular(10.0),
-                border: Border.all(
-                  color: isSelected ? AppColors.primary : AppColors.borderSubtle,
-                  width: 1.0,
-                ),
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                cat,
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 12.0,
-                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                  color: isSelected ? Colors.white : AppColors.textSecondary,
-                ),
-              ),
-            ),
-          );
-        },
       ),
     );
   }
@@ -683,24 +620,36 @@ class _PasienScreenState extends State<PasienScreen> {
     final filtered = _filteredPatients;
 
     if (filtered.isEmpty) {
+      final isSearching = _searchQuery.trim().isNotEmpty;
       return Center(
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 48.0),
           child: Column(
             children: [
-              const Icon(
-                Icons.person_search_rounded,
-                size: 48.0,
-                color: AppColors.outlineVariant,
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(16.0),
+                ),
+                child: const Icon(
+                  Icons.person_search_rounded,
+                  size: 28.0,
+                  color: AppColors.outline,
+                ),
               ),
               const SizedBox(height: 12.0),
               Text(
-                'Data pasien tidak ditemukan',
+                isSearching
+                    ? 'Data lansia tidak ditemukan'
+                    : 'Belum ada data lansia terdaftar',
                 style: GoogleFonts.plusJakartaSans(
                   fontWeight: FontWeight.w600,
-                  color: AppColors.onSurfaceVariant,
-                  fontSize: 14.0,
+                  color: AppColors.textSecondary,
+                  fontSize: 13.5,
                 ),
+                textAlign: TextAlign.center,
               ),
             ],
           ),
@@ -712,7 +661,7 @@ class _PasienScreenState extends State<PasienScreen> {
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       itemCount: filtered.length,
-      separatorBuilder: (context, index) => const SizedBox(height: 12.0),
+      separatorBuilder: (context, index) => const SizedBox(height: 10.0),
       itemBuilder: (context, index) {
         final patient = filtered[index];
         return _buildPatientCard(patient);
@@ -720,7 +669,7 @@ class _PasienScreenState extends State<PasienScreen> {
     );
   }
 
-  // Clean Patient Management Card with Detail, Edit, and Delete Actions
+  // Minimalist, flat Patient Card (tap card to open Detail, 3-dot menu for Edit/Delete)
   Widget _buildPatientCard(Map<String, dynamic> patient) {
     final name = patient['name'] as String;
     final age = patient['age'] as String;
@@ -729,271 +678,214 @@ class _PasienScreenState extends State<PasienScreen> {
     final category = patient['category'] as String? ?? '';
     final isMale = gender == 'Laki-laki';
     final isSynced = patient['isSynced'] as bool? ?? true;
+    final accentColor = isMale ? AppColors.tertiary : AppColors.primary;
 
     return Container(
-      padding: const EdgeInsets.all(16.0),
       decoration: BoxDecoration(
         color: AppColors.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(20.0),
+        borderRadius: BorderRadius.circular(18.0),
         border: Border.all(
-          color: AppColors.borderSubtle.withValues(alpha: 0.8),
+          color: AppColors.borderSubtle.withValues(alpha: 0.75),
           width: 1.0,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 12,
-            offset: const Offset(0, 3),
-          ),
-        ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Avatar with Initials
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: isMale 
-                      ? AppColors.tertiary.withValues(alpha: 0.12)
-                      : AppColors.primary.withValues(alpha: 0.12),
-                ),
-                child: Center(
-                  child: Text(
-                    _getInitials(name),
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                      color: isMale ? AppColors.tertiary : AppColors.primary,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(18.0),
+        child: InkWell(
+          onTap: () => _navigateToDetail(patient),
+          borderRadius: BorderRadius.circular(18.0),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14.0, 14.0, 6.0, 14.0),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                // Squircle Avatar with Initials
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: accentColor.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(13.0),
+                  ),
+                  child: Center(
+                    child: Text(
+                      _getInitials(name),
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: accentColor,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 14.0),
+                const SizedBox(width: 12.0),
 
-              // Patient Information
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Row(
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  name,
-                                  style: GoogleFonts.plusJakartaSans(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.textPrimary,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              if (!isSynced) ...[
-                                const SizedBox(width: 6.0),
-                                const SyncStatusBadge(isSynced: false),
-                              ],
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8.0),
-
-                        // Age & Gender Info
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              '$age Tahun',
+                // Patient Information
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              name,
                               style: GoogleFonts.plusJakartaSans(
-                                fontSize: 12,
+                                fontSize: 15,
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.textPrimary,
+                                letterSpacing: -0.2,
                               ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
-                            const SizedBox(height: 2.0),
-                            Text(
-                              isMale ? 'Laki-laki' : 'Perempuan',
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: isMale ? AppColors.tertiary : AppColors.primary,
+                          ),
+                          if (!isSynced) ...[
+                            const SizedBox(width: 6.0),
+                            const SyncStatusBadge(isSynced: false),
+                          ],
+                          if (category == 'Hipertensi' || category == 'Diabetes') ...[
+                            const SizedBox(width: 6.0),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 2.0),
+                              decoration: BoxDecoration(
+                                color: category == 'Hipertensi'
+                                    ? AppColors.statusWarning.withValues(alpha: 0.12)
+                                    : AppColors.error.withValues(alpha: 0.1),
+                                borderRadius: BorderRadius.circular(6.0),
+                              ),
+                              child: Text(
+                                category,
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  color: category == 'Hipertensi'
+                                      ? AppColors.statusWarning
+                                      : AppColors.error,
+                                ),
                               ),
                             ),
                           ],
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4.0),
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.location_on_outlined,
-                          size: 14.0,
-                          color: AppColors.outline,
-                        ),
-                        const SizedBox(width: 4.0),
-                        Expanded(
-                          child: Text(
-                            address,
+                        ],
+                      ),
+                      const SizedBox(height: 3.0),
+                      Row(
+                        children: [
+                          Text(
+                            '$age Thn',
                             style: GoogleFonts.plusJakartaSans(
-                              fontSize: 12.0,
-                              color: AppColors.textSecondary,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: accentColor,
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                           ),
-                        ),
-                        if (category == 'Hipertensi' || category == 'Diabetes') ...[
-                          const SizedBox(width: 6.0),
-                          // Condition pill
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 7.0, vertical: 2.0),
-                            decoration: BoxDecoration(
-                              color: category == 'Hipertensi'
-                                  ? AppColors.statusWarning.withValues(alpha: 0.12)
-                                  : AppColors.error.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(4.0),
+                          Text(
+                            '  •  ',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 12,
+                              color: AppColors.outlineVariant,
                             ),
+                          ),
+                          Expanded(
                             child: Text(
-                              category,
+                              address,
                               style: GoogleFonts.plusJakartaSans(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
-                                color: category == 'Hipertensi'
-                                    ? AppColors.statusWarning
-                                    : AppColors.error,
+                                fontSize: 12.5,
+                                color: AppColors.textSecondary,
                               ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
                         ],
-                      ],
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Compact Action Menu (Detail / Edit / Hapus)
+                PopupMenuButton<String>(
+                  icon: const Icon(
+                    Icons.more_vert_rounded,
+                    color: AppColors.outline,
+                    size: 20,
+                  ),
+                  color: AppColors.surfaceContainerLowest,
+                  elevation: 2,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14.0),
+                    side: BorderSide(
+                      color: AppColors.borderSubtle.withValues(alpha: 0.8),
+                    ),
+                  ),
+                  onSelected: (value) {
+                    if (value == 'detail') {
+                      _navigateToDetail(patient);
+                    } else if (value == 'edit') {
+                      _navigateToEdit(patient);
+                    } else if (value == 'delete') {
+                      _showDeleteConfirmationDialog(patient);
+                    }
+                  },
+                  itemBuilder: (context) => [
+                    PopupMenuItem(
+                      value: 'detail',
+                      child: Row(
+                        children: [
+                          const Icon(Icons.visibility_outlined, size: 18, color: AppColors.primary),
+                          const SizedBox(width: 10),
+                          Text(
+                            'Lihat Detail',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'edit',
+                      child: Row(
+                        children: [
+                          const Icon(Icons.edit_outlined, size: 18, color: AppColors.textPrimary),
+                          const SizedBox(width: 10),
+                          Text(
+                            'Edit Data',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'delete',
+                      child: Row(
+                        children: [
+                          const Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.error),
+                          const SizedBox(width: 10),
+                          Text(
+                            'Hapus',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.error,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-          const SizedBox(height: 14.0),
-
-          // Divider
-          Container(
-            height: 1.0,
-            color: AppColors.borderSubtle.withValues(alpha: 0.6),
-          ),
-          const SizedBox(height: 12.0),
-
-          // Action Buttons: Detail, Edit, Hapus
-          Row(
-            children: [
-              // 1. Detail Button (Primary solid)
-              Expanded(
-                flex: 5,
-                child: _SpringButton(
-                  onTap: () => _navigateToDetail(patient),
-                  child: Container(
-                    height: 38.0,
-                    decoration: BoxDecoration(
-                      color: AppColors.primary,
-                      borderRadius: BorderRadius.circular(12.0),
-                    ),
-                    alignment: Alignment.center,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(
-                          Icons.visibility_outlined,
-                          size: 16,
-                          color: Colors.white,
-                        ),
-                        const SizedBox(width: 6.0),
-                        Text(
-                          'Detail',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8.0),
-
-              // 2. Edit Button (Outline/Surface)
-              Expanded(
-                flex: 4,
-                child: _SpringButton(
-                  onTap: () => _navigateToEdit(patient),
-                  child: Container(
-                    height: 38.0,
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceContainerLow,
-                      borderRadius: BorderRadius.circular(12.0),
-                      border: Border.all(
-                        color: AppColors.borderSubtle,
-                        width: 1.0,
-                      ),
-                    ),
-                    alignment: Alignment.center,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(
-                          Icons.edit_outlined,
-                          size: 15,
-                          color: AppColors.textPrimary,
-                        ),
-                        const SizedBox(width: 5.0),
-                        Text(
-                          'Edit',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8.0),
-
-              // 3. Hapus Button (Danger/Error soft)
-              _SpringButton(
-                onTap: () => _showDeleteConfirmationDialog(patient),
-                child: Container(
-                  height: 38.0,
-                  width: 38.0,
-                  decoration: BoxDecoration(
-                    color: AppColors.error.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(12.0),
-                  ),
-                  alignment: Alignment.center,
-                  child: const Icon(
-                    Icons.delete_outline_rounded,
-                    size: 18,
-                    color: AppColors.error,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -1289,18 +1181,15 @@ class _PasienScreenState extends State<PasienScreen> {
         decoration: BoxDecoration(
           color: AppColors.primary,
           borderRadius: BorderRadius.circular(16.0),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.12),
-              blurRadius: 16,
-              offset: const Offset(0, 4),
-            ),
-          ],
+          border: Border.all(
+            color: AppColors.primaryContainer.withValues(alpha: 0.4),
+            width: 1.0,
+          ),
         ),
         child: const Icon(
           Icons.person_add_rounded,
           color: Colors.white,
-          size: 26.0,
+          size: 24.0,
         ),
       ),
     );

@@ -1,4 +1,6 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../theme.dart';
@@ -12,6 +14,8 @@ import '../widgets/sync_status_banner.dart';
 import '../database/app_database.dart';
 import '../services/sync_service.dart';
 import '../services/network_connectivity_service.dart';
+import '../services/app_update_service.dart';
+import '../widgets/app_update_dialog.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -28,6 +32,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   static int _cachedTotalPatients = 0;
   static int _cachedScreenedPatients = 0;
   static bool _hasLoadedOnce = false;
+  static bool _hasCheckedUpdate = false;
 
   int _totalPatientsCount = _cachedTotalPatients;
   int _screenedPatientsCount = _cachedScreenedPatients;
@@ -44,6 +49,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
     } else {
       // Pertama kali dibuka: muat data pertama
       _fetchStats(silent: false);
+    }
+    _checkForAppUpdate();
+  }
+
+  Future<void> _checkForAppUpdate() async {
+    if (_hasCheckedUpdate || !NetworkConnectivityService.instance.isOnline.value) {
+      return;
+    }
+    _hasCheckedUpdate = true;
+    try {
+      final updateInfo = await AppUpdateService.instance.checkForUpdate();
+      if (updateInfo != null && mounted) {
+        AppUpdateDialog.show(context, updateInfo);
+      }
+    } catch (e) {
+      debugPrint('[DashboardScreen] Gagal memeriksa pembaruan: $e');
     }
   }
 
@@ -301,63 +322,82 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Section Header (headline-md: 20px / 600)
+        // Section Header
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              'Ringkasan Layanan',
-              style: AppTypography.headlineMd(),
+            Padding(
+              padding: const EdgeInsets.only(left: 2.0),
+              child: Text(
+                'Ringkasan Layanan',
+                style: AppTypography.headlineMd(),
+              ),
             ),
             _SpringButton(
               onTap: () {
                 _navigateToPage(1);
               },
-              child: Text(
-                'Lihat Detail',
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.primary,
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 4.0, vertical: 4.0),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Lihat Detail',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                    const SizedBox(width: 2.0),
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      size: 16.0,
+                      color: AppColors.primary,
+                    ),
+                  ],
                 ),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 16.0),
+        const SizedBox(height: 14.0),
 
         // Bento Grid Layout
         LayoutBuilder(
           builder: (context, constraints) {
-            final cardWidth = (constraints.maxWidth - 16.0) / 2;
-            final remaining = (_totalPatientsCount - _screenedPatientsCount).clamp(0, _totalPatientsCount);
-            final percentage = _totalPatientsCount > 0 
+            final cardWidth = (constraints.maxWidth - 14.0) / 2;
+            final remaining = (_totalPatientsCount - _screenedPatientsCount)
+                .clamp(0, _totalPatientsCount);
+            final percentage = _totalPatientsCount > 0
                 ? ((_screenedPatientsCount / _totalPatientsCount) * 100).round()
                 : 0;
 
             return Column(
               children: [
-                // Top Row: 2 Squares
+                // Top Row: 2 Compact Stat Cards
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     // Total Warga Card (White)
                     Container(
                       width: cardWidth,
-                      height: cardWidth,
-                      padding: const EdgeInsets.all(20.0),
+                      height: 144.0,
+                      padding: const EdgeInsets.all(18.0),
                       decoration: BoxDecoration(
                         color: AppColors.surfaceContainerLowest,
-                        borderRadius: BorderRadius.circular(24.0),
+                        borderRadius: BorderRadius.circular(22.0),
                         border: Border.all(
-                          color: AppColors.borderSubtle.withValues(alpha: 0.5),
+                          color: AppColors.borderSubtle.withValues(alpha: 0.8),
                           width: 1.0,
                         ),
-                        boxShadow: const [
+                        boxShadow: [
                           BoxShadow(
-                            color: Color.fromRGBO(0, 0, 0, 0.04),
-                            blurRadius: 24,
-                            offset: Offset(0, 4),
+                            color: Colors.black.withValues(alpha: 0.025),
+                            blurRadius: 14,
+                            offset: const Offset(0, 3),
                           ),
                         ],
                       ),
@@ -369,12 +409,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             width: 40,
                             height: 40,
                             decoration: BoxDecoration(
-                              color: const Color(0xFFE8F5E9),
+                              color: AppColors.primary.withValues(alpha: 0.08),
                               borderRadius: BorderRadius.circular(12.0),
                             ),
                             child: const Icon(
                               Icons.groups_rounded,
-                              color: Color(0xFF00875A),
+                              color: AppColors.primary,
                               size: 20,
                             ),
                           ),
@@ -384,7 +424,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               Text(
                                 'Total Warga',
                                 style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 12,
+                                  fontSize: 12.5,
                                   fontWeight: FontWeight.w500,
                                   color: AppColors.textSecondary,
                                 ),
@@ -402,19 +442,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ),
                     ),
 
-                    // Terperiksa Card (Green Container)
+                    // Terperiksa Card (Emerald Primary)
                     Container(
                       width: cardWidth,
-                      height: cardWidth,
-                      padding: const EdgeInsets.all(20.0),
+                      height: 144.0,
+                      padding: const EdgeInsets.all(18.0),
                       decoration: BoxDecoration(
-                        color: AppColors.primaryContainer,
-                        borderRadius: BorderRadius.circular(24.0),
-                        boxShadow: const [
+                        color: AppColors.primary,
+                        borderRadius: BorderRadius.circular(22.0),
+                        boxShadow: [
                           BoxShadow(
-                            color: Color.fromRGBO(0, 107, 71, 0.08),
-                            blurRadius: 24,
-                            offset: Offset(0, 4),
+                            color: AppColors.primary.withValues(alpha: 0.12),
+                            blurRadius: 16,
+                            offset: const Offset(0, 4),
                           ),
                         ],
                       ),
@@ -426,7 +466,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             width: 40,
                             height: 40,
                             decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.15),
+                              color: Colors.white.withValues(alpha: 0.16),
                               borderRadius: BorderRadius.circular(12.0),
                             ),
                             child: const Icon(
@@ -441,9 +481,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               Text(
                                 'Terperiksa',
                                 style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 12,
+                                  fontSize: 12.5,
                                   fontWeight: FontWeight.w500,
-                                  color: Colors.white.withValues(alpha: 0.8),
+                                  color: Colors.white.withValues(alpha: 0.85),
                                 ),
                               ),
                               const SizedBox(height: 4.0),
@@ -460,23 +500,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 16.0),
+                const SizedBox(height: 14.0),
 
-                // Bottom Row: Full Width Card
+                // Bottom Row: Full Width Progress Card
                 Container(
-                  padding: const EdgeInsets.all(20.0),
+                  padding: const EdgeInsets.all(18.0),
                   decoration: BoxDecoration(
                     color: AppColors.surfaceContainerLowest,
-                    borderRadius: BorderRadius.circular(24.0),
+                    borderRadius: BorderRadius.circular(22.0),
                     border: Border.all(
-                      color: AppColors.borderSubtle.withValues(alpha: 0.5),
+                      color: AppColors.borderSubtle.withValues(alpha: 0.8),
                       width: 1.0,
                     ),
-                    boxShadow: const [
+                    boxShadow: [
                       BoxShadow(
-                        color: Color.fromRGBO(0, 0, 0, 0.04),
-                        blurRadius: 24,
-                        offset: Offset(0, 4),
+                        color: Colors.black.withValues(alpha: 0.025),
+                        blurRadius: 14,
+                        offset: const Offset(0, 3),
                       ),
                     ],
                   ),
@@ -489,26 +529,28 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             child: Row(
                               children: [
                                 Container(
-                                  width: 48,
-                                  height: 48,
+                                  width: 42,
+                                  height: 42,
                                   decoration: BoxDecoration(
-                                    color: AppColors.statusWarning.withValues(alpha: 0.1),
-                                    borderRadius: BorderRadius.circular(16.0),
+                                    color: AppColors.statusWarning
+                                        .withValues(alpha: 0.1),
+                                    borderRadius: BorderRadius.circular(12.0),
                                   ),
                                   child: const Icon(
                                     Icons.pending_actions_rounded,
                                     color: AppColors.statusWarning,
-                                    size: 24,
+                                    size: 21,
                                   ),
                                 ),
-                                const SizedBox(width: 16.0),
+                                const SizedBox(width: 14.0),
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
                                       Text(
-                                        'Tersisa',
+                                        'Belum Diperiksa',
                                         style: GoogleFonts.plusJakartaSans(
                                           fontSize: 12,
                                           fontWeight: FontWeight.w500,
@@ -521,7 +563,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                       Text(
                                         '$remaining Warga',
                                         style: GoogleFonts.plusJakartaSans(
-                                          fontSize: 20,
+                                          fontSize: 19,
                                           fontWeight: FontWeight.w700,
                                           color: AppColors.onSurface,
                                         ),
@@ -535,36 +577,26 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             ),
                           ),
                           const SizedBox(width: 12.0),
-                          Row(
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Container(
-                                width: 2.0,
-                                height: 40.0,
-                                color: AppColors.borderSubtle.withValues(alpha: 0.5),
+                              Text(
+                                '$percentage%',
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.primary,
+                                ),
                               ),
-                              const SizedBox(width: 20.0),
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text(
-                                    '$percentage%',
-                                    style: GoogleFonts.plusJakartaSans(
-                                      fontSize: 20,
-                                      fontWeight: FontWeight.bold,
-                                      color: AppColors.primary,
-                                    ),
-                                  ),
-                                  Text(
-                                    'SELESAI',
-                                    style: GoogleFonts.plusJakartaSans(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.bold,
-                                      color: AppColors.textSecondary,
-                                      letterSpacing: 0.8,
-                                    ),
-                                  ),
-                                ],
+                              Text(
+                                'SELESAI',
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.textSecondary,
+                                  letterSpacing: 0.8,
+                                ),
                               ),
                             ],
                           ),
@@ -575,11 +607,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         borderRadius: BorderRadius.circular(6.0),
                         child: LinearProgressIndicator(
                           value: _totalPatientsCount > 0
-                              ? (_screenedPatientsCount / _totalPatientsCount).clamp(0.0, 1.0)
+                              ? (_screenedPatientsCount / _totalPatientsCount)
+                                  .clamp(0.0, 1.0)
                               : 0.0,
                           minHeight: 6.0,
-                          backgroundColor: const Color(0xFFE8F5E9),
-                          valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primary),
+                          backgroundColor:
+                              AppColors.primary.withValues(alpha: 0.1),
+                          valueColor: const AlwaysStoppedAnimation<Color>(
+                              AppColors.primary),
                         ),
                       ),
                     ],
@@ -593,32 +628,32 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  // Akses Cepat Layanan (Apple-style list)
+  // Akses Cepat Layanan (Clean Grouped List)
   Widget _buildAksesCepat() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.only(left: 4.0),
+          padding: const EdgeInsets.only(left: 2.0),
           child: Text(
             'Akses Cepat Layanan',
             style: AppTypography.headlineMd(),
           ),
         ),
-        const SizedBox(height: 16.0),
+        const SizedBox(height: 14.0),
         Container(
           decoration: BoxDecoration(
             color: AppColors.surfaceContainerLowest,
-            borderRadius: BorderRadius.circular(24.0),
+            borderRadius: BorderRadius.circular(20.0),
             border: Border.all(
-              color: AppColors.borderSubtle.withValues(alpha: 0.3),
+              color: AppColors.borderSubtle.withValues(alpha: 0.8),
               width: 1.0,
             ),
-            boxShadow: const [
+            boxShadow: [
               BoxShadow(
-                color: Color.fromRGBO(0, 0, 0, 0.04),
-                blurRadius: 24,
-                offset: Offset(0, 4),
+                color: Colors.black.withValues(alpha: 0.025),
+                blurRadius: 14,
+                offset: const Offset(0, 3),
               ),
             ],
           ),
@@ -632,12 +667,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   _navigateToPage(2);
                   AppToast.show(
                     context: context,
-                    message: 'Pilih pasien terlebih dahulu untuk memulai skrining',
+                    message:
+                        'Pilih pasien terlebih dahulu untuk memulai skrining',
                     type: AppToastType.info,
                   );
                 },
               ),
-              _buildDivider(indent: 76.0),
+              _buildDivider(indent: 70.0),
               _buildAppleListItem(
                 icon: Icons.groups_rounded,
                 title: 'Data Lansia',
@@ -662,24 +698,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return _SpringButton(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
+        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 14.0),
         child: Row(
           children: [
-            // Unified secondary-container (#E8F5E9) with primary (#00875A) icon
             Container(
-              width: 44,
-              height: 44,
+              width: 40,
+              height: 40,
               decoration: BoxDecoration(
-                color: const Color(0xFFE8F5E9),
-                borderRadius: BorderRadius.circular(14.0),
+                color: AppColors.primary.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(12.0),
               ),
               child: Icon(
                 icon,
-                color: const Color(0xFF00875A),
-                size: 22,
+                color: AppColors.primary,
+                size: 20,
               ),
             ),
-            const SizedBox(width: 16.0),
+            const SizedBox(width: 14.0),
 
             // Text column
             Expanded(
@@ -688,14 +723,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 children: [
                   Text(
                     title,
-                    style: AppTypography.titleCard(),
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textPrimary,
+                    ),
                   ),
                   const SizedBox(height: 2.0),
                   Text(
                     subtitle,
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 12,
-                      fontWeight: FontWeight.normal,
+                      fontWeight: FontWeight.w500,
                       color: AppColors.textSecondary,
                     ),
                   ),
@@ -718,8 +757,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget _buildDivider({required double indent}) {
     return Divider(
       height: 1.0,
-      thickness: 0.5,
-      color: AppColors.borderSubtle,
+      thickness: 0.6,
+      color: AppColors.borderSubtle.withValues(alpha: 0.8),
       indent: indent,
       endIndent: 16.0,
     );
@@ -727,18 +766,40 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
 
 
-  // Modern Floating Capsule Bottom Navigation Bar (Telegram Style)
+  // Modern Floating Capsule Bottom Navigation Bar (Frosted Glass + Sliding Pill)
   Widget _buildBottomNavBar() {
+    const items = [
+      (
+        activeIcon: Icons.grid_view_rounded,
+        inactiveIcon: Icons.grid_view_outlined,
+        label: 'Beranda',
+      ),
+      (
+        activeIcon: Icons.medical_services_rounded,
+        inactiveIcon: Icons.medical_services_outlined,
+        label: 'Layanan',
+      ),
+      (
+        activeIcon: Icons.assignment_turned_in_rounded,
+        inactiveIcon: Icons.assignment_turned_in_outlined,
+        label: 'Skrining',
+      ),
+      (
+        activeIcon: Icons.groups_rounded,
+        inactiveIcon: Icons.groups_outlined,
+        label: 'Pasien',
+      ),
+      (
+        activeIcon: Icons.person_rounded,
+        inactiveIcon: Icons.person_outline_rounded,
+        label: 'Profil',
+      ),
+    ];
+
     return Container(
-      height: 74.0,
-      padding: const EdgeInsets.symmetric(horizontal: 4.0, vertical: 6.0),
+      height: 70.0,
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(37.0),
-        border: Border.all(
-          color: AppColors.borderSubtle.withValues(alpha: 0.9),
-          width: 1.0,
-        ),
+        borderRadius: BorderRadius.circular(35.0),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.08),
@@ -752,40 +813,60 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
         ],
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: [
-          _buildNavBarItem(
-            index: 0,
-            activeIcon: Icons.grid_view_rounded,
-            inactiveIcon: Icons.grid_view_outlined,
-            label: 'Beranda',
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(35.0),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 14.0, sigmaY: 14.0),
+          child: Container(
+            padding: const EdgeInsets.all(6.0),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceContainerLowest.withValues(alpha: 0.88),
+              borderRadius: BorderRadius.circular(35.0),
+              border: Border.all(
+                color: AppColors.borderSubtle.withValues(alpha: 0.85),
+                width: 1.0,
+              ),
+            ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final tabWidth = constraints.maxWidth / items.length;
+
+                return Stack(
+                  children: [
+                    // Sliding Active Pill Indicator
+                    AnimatedPositioned(
+                      duration: const Duration(milliseconds: 260),
+                      curve: Curves.easeOutCubic,
+                      left: _currentIndex * tabWidth,
+                      top: 0,
+                      bottom: 0,
+                      width: tabWidth,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(29.0),
+                        ),
+                      ),
+                    ),
+
+                    // Tab Items
+                    Row(
+                      children: List.generate(items.length, (index) {
+                        final item = items[index];
+                        return _buildNavBarItem(
+                          index: index,
+                          activeIcon: item.activeIcon,
+                          inactiveIcon: item.inactiveIcon,
+                          label: item.label,
+                        );
+                      }),
+                    ),
+                  ],
+                );
+              },
+            ),
           ),
-          _buildNavBarItem(
-            index: 1,
-            activeIcon: Icons.medical_services_rounded,
-            inactiveIcon: Icons.medical_services_outlined,
-            label: 'Layanan',
-          ),
-          _buildNavBarItem(
-            index: 2,
-            activeIcon: Icons.assignment_turned_in_rounded,
-            inactiveIcon: Icons.assignment_turned_in_outlined,
-            label: 'Skrining',
-          ),
-          _buildNavBarItem(
-            index: 3,
-            activeIcon: Icons.groups_rounded,
-            inactiveIcon: Icons.groups_outlined,
-            label: 'Pasien',
-          ),
-          _buildNavBarItem(
-            index: 4,
-            activeIcon: Icons.person_rounded,
-            inactiveIcon: Icons.person_outline_rounded,
-            label: 'Profil',
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -803,24 +884,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
         cursor: SystemMouseCursors.click,
         child: GestureDetector(
           onTap: () {
+            if (!isActive) {
+              HapticFeedback.selectionClick();
+            }
             _navigateToPage(index);
           },
           behavior: HitTestBehavior.opaque,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              // Active Background Pill Visual (Telegram style)
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                curve: Curves.easeOutCubic,
-                width: 54,
-                height: 33,
-                decoration: BoxDecoration(
-                  color: isActive
-                      ? AppColors.primary.withValues(alpha: 0.14)
-                      : Colors.transparent,
-                  borderRadius: BorderRadius.circular(18.0),
-                ),
+              AnimatedScale(
+                scale: isActive ? 1.08 : 1.0,
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOutBack,
                 child: Icon(
                   isActive ? activeIcon : inactiveIcon,
                   color: isActive ? AppColors.primary : AppColors.textSecondary,
@@ -892,6 +968,7 @@ class _SpringButtonState extends State<_SpringButton> with SingleTickerProviderS
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTapDown: (_) => _controller.reverse(),
       onTapUp: (_) {
         _controller.forward();
