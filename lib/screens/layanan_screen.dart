@@ -270,6 +270,9 @@ class _LayananScreenState extends State<LayananScreen> with TickerProviderStateM
 
   @override
   Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final horizontalPadding = screenWidth < 360 ? 16.0 : 20.0;
+
     return Scaffold(
       backgroundColor: AppColors.backgroundAlt,
       body: Column(
@@ -282,10 +285,10 @@ class _LayananScreenState extends State<LayananScreen> with TickerProviderStateM
                 physics: const AlwaysScrollableScrollPhysics(
                   parent: ClampingScrollPhysics(),
                 ),
-                padding: const EdgeInsets.only(
-                  left: 20.0,
-                  right: 20.0,
-                  top: 20.0,
+                padding: EdgeInsets.only(
+                  left: horizontalPadding,
+                  right: horizontalPadding,
+                  top: 16.0,
                   bottom: 120.0, // Clearance for floating bottom navbar
                 ),
                 child: Column(
@@ -300,8 +303,11 @@ class _LayananScreenState extends State<LayananScreen> with TickerProviderStateM
                     _buildServicesSection(),
                     const SizedBox(height: 28.0),
                     _buildAnnualAnalyticsCard(),
-                    const SizedBox(height: 24.0),
-                    const MedicalDisclaimerCard(showSourcesList: true),
+                    const SizedBox(height: 16.0),
+                    const MedicalDisclaimerCard(
+                      showSourcesList: true,
+                      compact: true,
+                    ),
                   ],
                 ),
               ),
@@ -351,10 +357,229 @@ class _LayananScreenState extends State<LayananScreen> with TickerProviderStateM
     );
   }
 
-  // 2. Filter Section (Month & Year selector)
+  void _stepMonth(int delta) {
+    final currentMonthIdx = _months.indexOf(_selectedMonth);
+    final currentYearIdx = _years.indexOf(_selectedYear);
+    if (currentMonthIdx == -1 || currentYearIdx == -1) return;
+
+    int nextMonthIdx = currentMonthIdx + delta;
+    int nextYearIdx = currentYearIdx;
+
+    if (nextMonthIdx < 0) {
+      if (nextYearIdx > 0) {
+        nextYearIdx--;
+        nextMonthIdx = 11;
+      } else {
+        return;
+      }
+    } else if (nextMonthIdx > 11) {
+      if (nextYearIdx < _years.length - 1) {
+        nextYearIdx++;
+        nextMonthIdx = 0;
+      } else {
+        return;
+      }
+    }
+
+    setState(() {
+      _selectedMonth = _months[nextMonthIdx];
+      _selectedYear = _years[nextYearIdx];
+    });
+    _fetchReportData();
+  }
+
+  bool get _canStepBackward =>
+      !(_selectedMonth == _months.first && _selectedYear == _years.first);
+
+  bool get _canStepForward =>
+      !(_selectedMonth == _months.last && _selectedYear == _years.last);
+
+  void _showPeriodPickerSheet() {
+    String tempMonth = _selectedMonth;
+    String tempYear = _selectedYear;
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            return Container(
+              decoration: const BoxDecoration(
+                color: AppColors.surfaceContainerLowest,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(24.0)),
+              ),
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+              child: SafeArea(
+                top: false,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: AppColors.borderSubtle,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    Text(
+                      'Pilih Periode Laporan',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.textPrimary,
+                        letterSpacing: -0.3,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    // Year Chips
+                    Row(
+                      children: _years.map((year) {
+                        final isSelected = year == tempYear;
+                        return Expanded(
+                          child: Padding(
+                            padding: EdgeInsets.only(
+                              right: year == _years.last ? 0 : 8.0,
+                            ),
+                            child: GestureDetector(
+                              onTap: () => setSheetState(() => tempYear = year),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 160),
+                                height: 40,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: isSelected
+                                      ? AppColors.primary
+                                      : AppColors.surfaceContainerLow,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: isSelected
+                                        ? AppColors.primary
+                                        : AppColors.borderSubtle,
+                                  ),
+                                ),
+                                child: Text(
+                                  year,
+                                  style: GoogleFonts.plusJakartaSans(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: isSelected
+                                        ? Colors.white
+                                        : AppColors.textPrimary,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 16),
+                    // 3x4 Month Grid
+                    GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: _months.length,
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 3,
+                        mainAxisSpacing: 8,
+                        crossAxisSpacing: 8,
+                        childAspectRatio: 2.35,
+                      ),
+                      itemBuilder: (context, index) {
+                        final month = _months[index];
+                        final isSelected = month == tempMonth;
+                        final shortName = month.length > 3
+                            ? month.substring(0, 3)
+                            : month;
+                        return GestureDetector(
+                          onTap: () => setSheetState(() => tempMonth = month),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 160),
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: isSelected
+                                  ? AppColors.secondaryContainer
+                                  : AppColors.surfaceContainerLow,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: isSelected
+                                    ? AppColors.primary
+                                    : AppColors.borderSubtle,
+                                width: isSelected ? 1.5 : 1.0,
+                              ),
+                            ),
+                            child: Text(
+                              shortName,
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 13,
+                                fontWeight: isSelected
+                                    ? FontWeight.w800
+                                    : FontWeight.w600,
+                                color: isSelected
+                                    ? AppColors.primary
+                                    : AppColors.textPrimary,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 20),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 52,
+                      child: ElevatedButton(
+                        onPressed: () {
+                          Navigator.pop(sheetContext);
+                          if (tempMonth != _selectedMonth ||
+                              tempYear != _selectedYear) {
+                            setState(() {
+                              _selectedMonth = tempMonth;
+                              _selectedYear = tempYear;
+                            });
+                            _fetchReportData();
+                          }
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primary,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shadowColor: Colors.transparent,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                        ),
+                        child: Text(
+                          'Terapkan Periode',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  // 2. Filter Section (Quick Period Stepper + Minimalist Actions)
   Widget _buildFilterSection() {
     return Container(
-      padding: const EdgeInsets.all(18.0),
+      padding: const EdgeInsets.all(16.0),
       decoration: BoxDecoration(
         color: AppColors.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(20.0),
@@ -369,86 +594,107 @@ class _LayananScreenState extends State<LayananScreen> with TickerProviderStateM
           Row(
             children: [
               const Icon(
-                Icons.tune_rounded,
-                size: 16,
-                color: AppColors.textPrimary,
+                Icons.calendar_today_rounded,
+                size: 14,
+                color: AppColors.textSecondary,
               ),
-              const SizedBox(width: 8.0),
+              const SizedBox(width: 6.0),
               Text(
-                'Periode Pelaporan',
+                'Periode Laporan',
                 style: GoogleFonts.plusJakartaSans(
-                  fontSize: 13,
+                  fontSize: 12.5,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
+                  color: AppColors.textSecondary,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 14.0),
-          Row(
-            children: [
-              // Dropdown Bulan
-              Expanded(
-                flex: 3,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Bulan',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textSecondary,
+          const SizedBox(height: 10.0),
+          // Period Navigator Pill: < [ Bulan Tahun v ] >
+          Container(
+            height: 48.0,
+            decoration: BoxDecoration(
+              color: AppColors.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(14.0),
+              border: Border.all(
+                color: AppColors.borderSubtle,
+                width: 1.0,
+              ),
+            ),
+            child: Row(
+              children: [
+                IconButton(
+                  onPressed:
+                      (_isLoading || !_canStepBackward) ? null : () => _stepMonth(-1),
+                  icon: Icon(
+                    Icons.chevron_left_rounded,
+                    size: 22,
+                    color: _canStepBackward
+                        ? AppColors.textPrimary
+                        : AppColors.borderSubtle,
+                  ),
+                  tooltip: 'Bulan sebelumnya',
+                ),
+                Expanded(
+                  child: InkWell(
+                    onTap: _isLoading ? null : _showPeriodPickerSheet,
+                    borderRadius: BorderRadius.circular(10.0),
+                    child: Container(
+                      height: double.infinity,
+                      alignment: Alignment.center,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              '$_selectedMonth $_selectedYear',
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.textPrimary,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(width: 4.0),
+                          const Icon(
+                            Icons.keyboard_arrow_down_rounded,
+                            size: 18,
+                            color: AppColors.textSecondary,
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 6.0),
-                    _buildDropdownSelector(
-                      value: _selectedMonth,
-                      items: _months,
-                      onChanged: (val) {
-                        if (val != null) setState(() => _selectedMonth = val);
-                      },
-                    ),
-                  ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12.0),
-              // Dropdown Tahun
-              Expanded(
-                flex: 2,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Tahun',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: 6.0),
-                    _buildDropdownSelector(
-                      value: _selectedYear,
-                      items: _years,
-                      onChanged: (val) {
-                        if (val != null) setState(() => _selectedYear = val);
-                      },
-                    ),
-                  ],
+                IconButton(
+                  onPressed:
+                      (_isLoading || !_canStepForward) ? null : () => _stepMonth(1),
+                  icon: Icon(
+                    Icons.chevron_right_rounded,
+                    size: 22,
+                    color: _canStepForward
+                        ? AppColors.textPrimary
+                        : AppColors.borderSubtle,
+                  ),
+                  tooltip: 'Bulan berikutnya',
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-          const SizedBox(height: 14.0),
+          const SizedBox(height: 12.0),
+          // Action Row: Compact Refresh Squircle + Minimalist Ekspor Excel CTA
           Row(
             children: [
-              // Tombol Tampilkan / Refresh Laporan
-              Expanded(
+              Tooltip(
+                message: 'Muat ulang laporan',
                 child: _SpringButton(
                   onTap: _isLoading ? () {} : _fetchReportData,
                   child: Container(
-                    height: 50.0,
+                    width: 52.0,
+                    height: 52.0,
                     decoration: BoxDecoration(
                       color: AppColors.surfaceContainerLow,
                       borderRadius: BorderRadius.circular(16.0),
@@ -467,36 +713,21 @@ class _LayananScreenState extends State<LayananScreen> with TickerProviderStateM
                               color: AppColors.primary,
                             ),
                           )
-                        : Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Icon(
-                                Icons.refresh_rounded,
-                                color: AppColors.textPrimary,
-                                size: 18,
-                              ),
-                              const SizedBox(width: 6.0),
-                              Text(
-                                'Tampilkan',
-                                style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.textPrimary,
-                                ),
-                              ),
-                            ],
+                        : const Icon(
+                            Icons.refresh_rounded,
+                            color: AppColors.textPrimary,
+                            size: 22,
                           ),
                   ),
                 ),
               ),
               const SizedBox(width: 10.0),
-              // Tombol Ekspor Laporan Excel (.xlsx) - Squircle 16, Solid Primary, Height 50
               Expanded(
-                flex: 2,
                 child: _SpringButton(
                   onTap: (_isLoading || _isExporting) ? () {} : _handleExportExcel,
                   child: Container(
-                    height: 50.0,
+                    height: 52.0,
+                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
                     decoration: BoxDecoration(
                       color: AppColors.primary,
                       borderRadius: BorderRadius.circular(16.0),
@@ -513,19 +744,24 @@ class _LayananScreenState extends State<LayananScreen> with TickerProviderStateM
                           )
                         : Row(
                             mainAxisAlignment: MainAxisAlignment.center,
+                            mainAxisSize: MainAxisSize.min,
                             children: [
                               const Icon(
-                                Icons.table_chart_rounded,
+                                Icons.download_rounded,
                                 color: Colors.white,
-                                size: 18,
+                                size: 19,
                               ),
                               const SizedBox(width: 8.0),
-                              Text(
-                                'Ekspor Excel (.xlsx)',
-                                style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.white,
+                              Flexible(
+                                child: Text(
+                                  'Ekspor Excel',
+                                  style: GoogleFonts.plusJakartaSans(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ),
                             ],
@@ -540,54 +776,12 @@ class _LayananScreenState extends State<LayananScreen> with TickerProviderStateM
     );
   }
 
-  Widget _buildDropdownSelector({
-    required String value,
-    required List<String> items,
-    required ValueChanged<String?> onChanged,
-  }) {
-    return Container(
-      height: 44.0,
-      padding: const EdgeInsets.symmetric(horizontal: 12.0),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(12.0),
-        border: Border.all(
-          color: AppColors.borderSubtle,
-          width: 1.0,
-        ),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<String>(
-          value: value,
-          isExpanded: true,
-          icon: const Icon(
-            Icons.keyboard_arrow_down_rounded,
-            color: AppColors.outline,
-            size: 20,
-          ),
-          style: GoogleFonts.plusJakartaSans(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: AppColors.textPrimary,
-          ),
-          borderRadius: BorderRadius.circular(14.0),
-          dropdownColor: AppColors.surfaceContainerLowest,
-          items: items.map((String val) {
-            return DropdownMenuItem<String>(
-              value: val,
-              child: Text(val),
-            );
-          }).toList(),
-          onChanged: onChanged,
-        ),
-      ),
-    );
-  }
-
   // 3. Monthly Overview Cards (Executive KPIs)
   Widget _buildMonthlyOverview() {
-    return Row(
-      children: [
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
         // Primary Metric: Total Skrining
         Expanded(
           flex: 6,
@@ -731,11 +925,13 @@ class _LayananScreenState extends State<LayananScreen> with TickerProviderStateM
           ),
         ),
       ],
+      ),
     );
   }
 
   // 4. Sebaran Status Kesehatan (Clean Solid Progress Bars)
   Widget _buildHealthDistributionCard() {
+    final total = _normalCount + _warningCount + _dangerCount;
     return Container(
       padding: const EdgeInsets.all(20.0),
       decoration: BoxDecoration(
@@ -750,16 +946,20 @@ class _LayananScreenState extends State<LayananScreen> with TickerProviderStateM
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'Distribusi Status Kesehatan',
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
+              Expanded(
+                child: Text(
+                  'Distribusi Status Kesehatan',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
+              const SizedBox(width: 8.0),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 3.0),
                 decoration: BoxDecoration(
@@ -781,37 +981,66 @@ class _LayananScreenState extends State<LayananScreen> with TickerProviderStateM
           Text(
             'Rekapitulasi tensi, kolesterol, gula darah, dan asam urat',
             style: GoogleFonts.plusJakartaSans(
-              fontSize: 11,
+              fontSize: 11.5,
               color: AppColors.textSecondary,
             ),
           ),
-          const SizedBox(height: 20.0),
+          const SizedBox(height: 16.0),
+          // Segmented proportional bar
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6.0),
+            child: SizedBox(
+              height: 10.0,
+              child: total == 0
+                  ? Container(color: AppColors.surfaceContainerLow)
+                  : Row(
+                      children: [
+                        if (_normalCount > 0)
+                          Expanded(
+                            flex: _normalCount,
+                            child: Container(color: AppColors.primary),
+                          ),
+                        if (_warningCount > 0)
+                          Expanded(
+                            flex: _warningCount,
+                            child: Container(color: AppColors.statusWarning),
+                          ),
+                        if (_dangerCount > 0)
+                          Expanded(
+                            flex: _dangerCount,
+                            child: Container(color: AppColors.error),
+                          ),
+                      ],
+                    ),
+            ),
+          ),
+          const SizedBox(height: 18.0),
 
           // Normal Bar
           _buildStatusBarRow(
-            label: 'Normal / Sehat',
+            label: 'Normal',
             countText: '$_normalCount warga',
-            pctText: '(${(_normalPct * 100).round()}%)',
+            pctText: '${(_normalPct * 100).round()}%',
             percentage: _normalPct,
             barColor: AppColors.primary,
           ),
-          const SizedBox(height: 16.0),
+          const SizedBox(height: 14.0),
 
           // Waspada / Risiko Sedang Bar
           _buildStatusBarRow(
-            label: 'Risiko Sedang (Waspada)',
+            label: 'Waspada',
             countText: '$_warningCount warga',
-            pctText: '(${(_warningPct * 100).round()}%)',
+            pctText: '${(_warningPct * 100).round()}%',
             percentage: _warningPct,
             barColor: AppColors.statusWarning,
           ),
-          const SizedBox(height: 16.0),
+          const SizedBox(height: 14.0),
 
           // Bahaya / Risiko Tinggi Bar
           _buildStatusBarRow(
-            label: 'Risiko Tinggi (Perlu Tindakan)',
+            label: 'Risiko Tinggi',
             countText: '$_dangerCount warga',
-            pctText: '(${(_dangerPct * 100).round()}%)',
+            pctText: '${(_dangerPct * 100).round()}%',
             percentage: _dangerPct,
             barColor: AppColors.error,
           ),
@@ -831,7 +1060,6 @@ class _LayananScreenState extends State<LayananScreen> with TickerProviderStateM
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Expanded(
               child: Row(
@@ -861,40 +1089,42 @@ class _LayananScreenState extends State<LayananScreen> with TickerProviderStateM
               ),
             ),
             const SizedBox(width: 8.0),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  countText,
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.textSecondary,
-                  ),
+            Text(
+              countText,
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: AppColors.textSecondary,
+              ),
+            ),
+            const SizedBox(width: 8.0),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7.0, vertical: 2.0),
+              decoration: BoxDecoration(
+                color: barColor.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(6.0),
+              ),
+              child: Text(
+                pctText,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: barColor,
                 ),
-                const SizedBox(width: 6.0),
-                Text(
-                  pctText,
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    color: barColor,
-                  ),
-                ),
-              ],
+              ),
             ),
           ],
         ),
-        const SizedBox(height: 8.0),
+        const SizedBox(height: 7.0),
         AnimatedBuilder(
           animation: _progressAnimation,
           builder: (context, child) {
             return Container(
-              height: 8.0,
+              height: 6.0,
               width: double.infinity,
               decoration: BoxDecoration(
                 color: AppColors.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(4.0),
+                borderRadius: BorderRadius.circular(3.0),
               ),
               child: FractionallySizedBox(
                 alignment: Alignment.centerLeft,
@@ -902,7 +1132,7 @@ class _LayananScreenState extends State<LayananScreen> with TickerProviderStateM
                 child: Container(
                   decoration: BoxDecoration(
                     color: barColor,
-                    borderRadius: BorderRadius.circular(4.0),
+                    borderRadius: BorderRadius.circular(3.0),
                   ),
                 ),
               ),
@@ -918,18 +1148,42 @@ class _LayananScreenState extends State<LayananScreen> with TickerProviderStateM
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Rincian Layanan Kesehatan',
-          style: GoogleFonts.plusJakartaSans(
-            fontSize: 16,
-            fontWeight: FontWeight.w800,
-            color: AppColors.textPrimary,
-            letterSpacing: -0.2,
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Rincian Layanan Kesehatan',
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.textPrimary,
+                  letterSpacing: -0.2,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: 8.0),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 3.0),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(6.0),
+              ),
+              child: Text(
+                '4 Layanan',
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 4.0),
         Text(
-          'Pilih salah satu layanan untuk melihat riwayat dan pencatatan kader',
+          'Ketuk layanan untuk riwayat & pencatatan kader',
           style: GoogleFonts.plusJakartaSans(
             fontSize: 12,
             color: AppColors.textSecondary,
@@ -944,8 +1198,8 @@ class _LayananScreenState extends State<LayananScreen> with TickerProviderStateM
           iconBg: AppColors.secondaryContainer,
           iconColor: AppColors.primary,
           totalDone: '$_totalTensi',
-          rateText: '$_tensiRate% cakupan',
-          statusLabel: _tensiRate >= 70 ? 'Aktif' : 'Perlu Didorong',
+          ratePct: _tensiRate,
+          statusLabel: _tensiRate >= 70 ? 'Aktif' : 'Perlu Dorongan',
           statusColor: _tensiRate >= 70 ? AppColors.primary : AppColors.statusWarning,
           onTap: () {
             Navigator.push(
@@ -965,8 +1219,8 @@ class _LayananScreenState extends State<LayananScreen> with TickerProviderStateM
           iconBg: const Color(0xFFFFF3E0),
           iconColor: const Color(0xFFE65100),
           totalDone: '$_totalKolesterol',
-          rateText: '$_kolesterolRate% cakupan',
-          statusLabel: _kolesterolRate >= 70 ? 'Aktif' : 'Perlu Didorong',
+          ratePct: _kolesterolRate,
+          statusLabel: _kolesterolRate >= 70 ? 'Aktif' : 'Perlu Dorongan',
           statusColor: _kolesterolRate >= 70 ? AppColors.primary : AppColors.statusWarning,
           onTap: () {
             Navigator.push(
@@ -986,8 +1240,8 @@ class _LayananScreenState extends State<LayananScreen> with TickerProviderStateM
           iconBg: AppColors.tertiaryFixed,
           iconColor: AppColors.tertiary,
           totalDone: '$_totalGula',
-          rateText: '$_gulaRate% cakupan',
-          statusLabel: _gulaRate >= 70 ? 'Aktif' : 'Perlu Didorong',
+          ratePct: _gulaRate,
+          statusLabel: _gulaRate >= 70 ? 'Aktif' : 'Perlu Dorongan',
           statusColor: _gulaRate >= 70 ? AppColors.primary : AppColors.statusWarning,
           onTap: () {
             Navigator.push(
@@ -1007,8 +1261,8 @@ class _LayananScreenState extends State<LayananScreen> with TickerProviderStateM
           iconBg: const Color(0xFFE0F2F1),
           iconColor: const Color(0xFF00695C),
           totalDone: '$_totalAsamUrat',
-          rateText: '$_asamUratRate% cakupan',
-          statusLabel: _asamUratRate >= 70 ? 'Aktif' : 'Perlu Didorong',
+          ratePct: _asamUratRate,
+          statusLabel: _asamUratRate >= 70 ? 'Aktif' : 'Perlu Dorongan',
           statusColor: _asamUratRate >= 70 ? AppColors.primary : AppColors.statusWarning,
           onTap: () {
             Navigator.push(
@@ -1029,7 +1283,7 @@ class _LayananScreenState extends State<LayananScreen> with TickerProviderStateM
     required Color iconBg,
     required Color iconColor,
     required String totalDone,
-    required String rateText,
+    required int ratePct,
     required String statusLabel,
     required Color statusColor,
     required VoidCallback onTap,
@@ -1037,10 +1291,10 @@ class _LayananScreenState extends State<LayananScreen> with TickerProviderStateM
     return _SpringButton(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 13.0),
+        padding: const EdgeInsets.all(14.0),
         decoration: BoxDecoration(
           color: AppColors.surfaceContainerLowest,
-          borderRadius: BorderRadius.circular(16.0),
+          borderRadius: BorderRadius.circular(18.0),
           border: Border.all(
             color: AppColors.borderSubtle,
             width: 1.0,
@@ -1050,67 +1304,82 @@ class _LayananScreenState extends State<LayananScreen> with TickerProviderStateM
           children: [
             // Compact Icon Squircle
             Container(
-              width: 40,
-              height: 40,
+              width: 44,
+              height: 44,
               decoration: BoxDecoration(
                 color: iconBg,
-                borderRadius: BorderRadius.circular(12.0),
+                borderRadius: BorderRadius.circular(13.0),
               ),
-              child: Icon(icon, color: iconColor, size: 20),
+              child: Icon(icon, color: iconColor, size: 22),
             ),
             const SizedBox(width: 14.0),
-            // Title & Meta Info
+            // Title, Meta Info & Mini Coverage Bar
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    title,
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          title,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textPrimary,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: 8.0),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8.0, vertical: 3.0),
+                        decoration: BoxDecoration(
+                          color: statusColor.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(6.0),
+                        ),
+                        child: Text(
+                          statusLabel,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            color: statusColor,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 3.0),
+                  const SizedBox(height: 4.0),
                   Text(
-                    '$totalDone lansia terperiksa • $rateText',
+                    '$totalDone lansia terperiksa • $ratePct% cakupan',
                     style: GoogleFonts.plusJakartaSans(
-                      fontSize: 11,
+                      fontSize: 11.5,
                       fontWeight: FontWeight.w500,
                       color: AppColors.textSecondary,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
+                  const SizedBox(height: 8.0),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(2.5),
+                    child: LinearProgressIndicator(
+                      value: (ratePct / 100).clamp(0.0, 1.0),
+                      minHeight: 4.0,
+                      backgroundColor: AppColors.surfaceContainerLow,
+                      valueColor: AlwaysStoppedAnimation<Color>(iconColor),
+                    ),
+                  ),
                 ],
               ),
             ),
             const SizedBox(width: 10.0),
-            // Status Pill Badge
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
-              decoration: BoxDecoration(
-                color: statusColor.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(6.0),
-              ),
-              child: Text(
-                statusLabel,
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  color: statusColor,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8.0),
-            // Minimal Chevron
             const Icon(
-              Icons.arrow_forward_ios_rounded,
-              size: 13,
+              Icons.chevron_right_rounded,
+              size: 18,
               color: AppColors.outline,
             ),
           ],
@@ -1135,39 +1404,46 @@ class _LayananScreenState extends State<LayananScreen> with TickerProviderStateM
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9.0, vertical: 4.0),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(8.0),
-                  border: Border.all(
-                    color: AppColors.borderSubtle,
-                    width: 1.0,
+              Flexible(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9.0, vertical: 4.0),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(8.0),
+                    border: Border.all(
+                      color: AppColors.borderSubtle,
+                      width: 1.0,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.insights_rounded,
+                        color: AppColors.primary,
+                        size: 13,
+                      ),
+                      const SizedBox(width: 5.0),
+                      Flexible(
+                        child: Text(
+                          'TREN TAHUNAN',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.primary,
+                            letterSpacing: 0.5,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.insights_rounded,
-                      color: AppColors.primary,
-                      size: 13,
-                    ),
-                    const SizedBox(width: 5.0),
-                    Text(
-                      'TREN KESEHATAN TAHUNAN',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.primary,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                  ],
-                ),
               ),
+              const Spacer(),
+              const SizedBox(width: 8.0),
               Text(
                 'Tahun $_selectedYear',
                 style: GoogleFonts.plusJakartaSans(
@@ -1190,7 +1466,7 @@ class _LayananScreenState extends State<LayananScreen> with TickerProviderStateM
           ),
           const SizedBox(height: 4.0),
           Text(
-            'Evaluasi perkembangan tensi, gula darah, dan keaktifan warga lansia sepanjang tahun dalam grafik komprehensif.',
+            'Pantau grafik perkembangan tensi, gula darah, dan keaktifan lansia sepanjang tahun.',
             style: GoogleFonts.plusJakartaSans(
               fontSize: 12,
               height: 1.4,
@@ -1199,11 +1475,10 @@ class _LayananScreenState extends State<LayananScreen> with TickerProviderStateM
           ),
           const SizedBox(height: 16.0),
 
-          // Solid Mini Preview Chart
+          // Solid Mini Preview Chart with Month Axis
           Container(
-            height: 100,
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 10.0),
+            padding: const EdgeInsets.fromLTRB(12.0, 12.0, 12.0, 10.0),
             decoration: BoxDecoration(
               color: AppColors.surfaceContainerLow,
               borderRadius: BorderRadius.circular(14.0),
@@ -1212,11 +1487,35 @@ class _LayananScreenState extends State<LayananScreen> with TickerProviderStateM
                 width: 1.0,
               ),
             ),
-            child: const _SolidMiniChartWidget(),
+            child: Column(
+              children: [
+                const SizedBox(
+                  height: 82,
+                  width: double.infinity,
+                  child: _SolidMiniChartWidget(),
+                ),
+                const SizedBox(height: 8.0),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: ['Jan', 'Apr', 'Jul', 'Okt', 'Des']
+                      .map(
+                        (m) => Text(
+                          m,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textTertiary,
+                          ),
+                        ),
+                      )
+                      .toList(),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 16.0),
 
-          // Primary CTA: Squircle 16, height 48, solid AppColors.primary, Zero Glow & Zero Gradient
+          // Primary CTA: Squircle 16, height 52, solid AppColors.primary, Zero Glow & Zero Gradient
           _SpringButton(
             onTap: () {
               Navigator.push(
@@ -1227,7 +1526,8 @@ class _LayananScreenState extends State<LayananScreen> with TickerProviderStateM
               );
             },
             child: Container(
-              height: 48.0,
+              height: 52.0,
+              padding: const EdgeInsets.symmetric(horizontal: 16.0),
               decoration: BoxDecoration(
                 color: AppColors.primary,
                 borderRadius: BorderRadius.circular(16.0),
@@ -1235,20 +1535,25 @@ class _LayananScreenState extends State<LayananScreen> with TickerProviderStateM
               alignment: Alignment.center,
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    'Buka Analisis Visualisasi Tahunan',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
+                  Flexible(
+                    child: Text(
+                      'Lihat Grafik Tahunan',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   const SizedBox(width: 8.0),
                   const Icon(
                     Icons.arrow_forward_rounded,
                     color: Colors.white,
-                    size: 16,
+                    size: 18,
                   ),
                 ],
               ),
