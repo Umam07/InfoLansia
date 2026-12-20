@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Badge indikator status sinkronisasi data (Belum Sinkron / Offline status).
 

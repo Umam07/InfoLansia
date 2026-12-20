@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../theme.dart';
 
@@ -31,11 +31,17 @@ class _SkriningScreenState extends State<SkriningScreen> {
   @override
   void initState() {
     super.initState();
+    _searchFocusNode.addListener(_onSearchFocusChange);
     _fetchPatients();
+  }
+
+  void _onSearchFocusChange() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    _searchFocusNode.removeListener(_onSearchFocusChange);
     _searchController.dispose();
     _searchFocusNode.dispose();
     super.dispose();
@@ -144,9 +150,11 @@ class _SkriningScreenState extends State<SkriningScreen> {
   int get _remainingCount => _totalPatients - _screenedCount;
 
   List<Map<String, dynamic>> get _filteredPatients {
+    final query = _searchQuery.trim().toLowerCase();
     return _allPatients.where((patient) {
-      final matchesSearch =
-          patient['name'].toLowerCase().contains(_searchQuery.toLowerCase());
+      final matchesSearch = query.isEmpty ||
+          (patient['name'] as String).toLowerCase().contains(query) ||
+          (patient['address'] as String).toLowerCase().contains(query);
       if (!matchesSearch) return false;
 
       final screenings = patient['screenings'] as List<DateTime>;
@@ -192,21 +200,21 @@ class _SkriningScreenState extends State<SkriningScreen> {
                   padding: EdgeInsets.only(
                     left: 20.0,
                     right: 20.0,
-                    top: 20.0,
-                    bottom: isKeyboardOpen ? 24.0 : 120.0, // Clear space for bottom bar when keyboard closed
+                    top: 16.0,
+                    bottom: isKeyboardOpen ? 24.0 : 120.0,
                   ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildStatsOverview(),
-                    const SizedBox(height: 22.0),
-                    _buildSectionHeader(),
-                    const SizedBox(height: 12.0),
-                    _buildSearchBar(),
-                    const SizedBox(height: 14.0),
-                    _buildPatientList(),
-                  ],
-                ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildStatsOverview(),
+                      const SizedBox(height: 20.0),
+                      _buildSectionHeader(),
+                      const SizedBox(height: 12.0),
+                      _buildSearchBar(),
+                      const SizedBox(height: 14.0),
+                      _buildPatientList(),
+                    ],
+                  ),
               ),
             ),
           ),
@@ -216,21 +224,14 @@ class _SkriningScreenState extends State<SkriningScreen> {
   );
 }
 
-  // Top header matching premium styling
+  // Top header with clean hairline border (zero shadow)
   Widget _buildHeader() {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surfaceContainerLowest,
-        boxShadow: const [
-          BoxShadow(
-            color: Color.fromRGBO(0, 0, 0, 0.04),
-            blurRadius: 24,
-            offset: Offset(0, 4),
-          ),
-        ],
         border: Border(
           bottom: BorderSide(
-            color: AppColors.borderSubtle.withValues(alpha: 0.3),
+            color: AppColors.borderSubtle.withValues(alpha: 0.7),
             width: 1.0,
           ),
         ),
@@ -238,7 +239,7 @@ class _SkriningScreenState extends State<SkriningScreen> {
       child: SafeArea(
         bottom: false,
         child: Container(
-          height: 64.0,
+          height: 60.0,
           padding: const EdgeInsets.symmetric(horizontal: 20.0),
           child: Row(
             children: [
@@ -246,7 +247,7 @@ class _SkriningScreenState extends State<SkriningScreen> {
                 child: Text(
                   'Skrining Kesehatan',
                   style: GoogleFonts.plusJakartaSans(
-                    fontSize: 22,
+                    fontSize: 21,
                     fontWeight: FontWeight.w800,
                     color: AppColors.primary,
                     letterSpacing: -0.5,
@@ -262,250 +263,62 @@ class _SkriningScreenState extends State<SkriningScreen> {
     );
   }
 
-  // Bento-style Stats Overview with Interactive Toggle Filters (Option 1)
+  // Compact Bento-style Stats Overview with Interactive Toggle Filters
   Widget _buildStatsOverview() {
     final isScreenedSelected = _selectedCategory == 'Sudah Skrining';
     final isUnscreenedSelected = _selectedCategory == 'Belum Skrining';
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final cardWidth = (constraints.maxWidth - 14.0) / 2;
-        return Row(
-          children: [
-            // 1. Warga Terpantau (Sudah Skrining) Card
-            _SpringButton(
-              onTap: () {
-                setState(() {
-                  if (isScreenedSelected) {
-                    _selectedCategory = 'Semua';
-                  } else {
-                    _selectedCategory = 'Sudah Skrining';
-                  }
-                });
-              },
-              child: Container(
-                width: cardWidth,
-                padding: const EdgeInsets.all(18.0),
-                decoration: BoxDecoration(
-                  color: isScreenedSelected
-                      ? AppColors.primary
-                      : AppColors.surfaceContainerLowest,
-                  borderRadius: BorderRadius.circular(20.0),
-                  border: Border.all(
-                    color: isScreenedSelected
-                        ? AppColors.primary
-                        : AppColors.borderSubtle,
-                    width: isScreenedSelected ? 1.5 : 1.0,
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Container(
-                          width: 36,
-                          height: 36,
-                          decoration: BoxDecoration(
-                            color: isScreenedSelected
-                                ? Colors.white.withValues(alpha: 0.2)
-                                : AppColors.secondaryContainer,
-                            borderRadius: BorderRadius.circular(10.0),
-                          ),
-                          child: Icon(
-                            Icons.check_circle_outline_rounded,
-                            color: isScreenedSelected ? Colors.white : AppColors.primary,
-                            size: 20.0,
-                          ),
-                        ),
-                        if (isScreenedSelected)
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 3.0),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.25),
-                              borderRadius: BorderRadius.circular(6.0),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(Icons.check_rounded, size: 10, color: Colors.white),
-                                const SizedBox(width: 3),
-                                Text(
-                                  'Aktif',
-                                  style: GoogleFonts.plusJakartaSans(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w700,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 14.0),
-                    Text(
-                      'Warga Terpantau',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: isScreenedSelected
-                            ? Colors.white.withValues(alpha: 0.9)
-                            : AppColors.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: 4.0),
-                    Text(
-                      '$_screenedCount',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 26,
-                        fontWeight: FontWeight.w800,
-                        color: isScreenedSelected ? Colors.white : AppColors.textPrimary,
-                        height: 1.0,
-                      ),
-                    ),
-                    const SizedBox(height: 4.0),
-                    Text(
-                      'Sudah skrining bulan ini',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w500,
-                        color: isScreenedSelected
-                            ? Colors.white.withValues(alpha: 0.8)
-                            : AppColors.primary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(width: 14.0),
-
-            // 2. Belum Skrining Card
-            _SpringButton(
-              onTap: () {
-                setState(() {
-                  if (isUnscreenedSelected) {
-                    _selectedCategory = 'Semua';
-                  } else {
-                    _selectedCategory = 'Belum Skrining';
-                  }
-                });
-              },
-              child: Container(
-                width: cardWidth,
-                padding: const EdgeInsets.all(18.0),
-                decoration: BoxDecoration(
-                  color: isUnscreenedSelected
-                      ? AppColors.statusWarning
-                      : AppColors.surfaceContainerLowest,
-                  borderRadius: BorderRadius.circular(20.0),
-                  border: Border.all(
-                    color: isUnscreenedSelected
-                        ? AppColors.statusWarning
-                        : AppColors.borderSubtle,
-                    width: isUnscreenedSelected ? 1.5 : 1.0,
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Container(
-                          width: 36,
-                          height: 36,
-                          decoration: BoxDecoration(
-                            color: isUnscreenedSelected
-                                ? Colors.white.withValues(alpha: 0.2)
-                                : AppColors.statusWarning.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(10.0),
-                          ),
-                          child: Icon(
-                            Icons.pending_actions_rounded,
-                            color: isUnscreenedSelected ? Colors.white : AppColors.statusWarning,
-                            size: 20.0,
-                          ),
-                        ),
-                        if (isUnscreenedSelected)
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 3.0),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.25),
-                              borderRadius: BorderRadius.circular(6.0),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(Icons.check_rounded, size: 10, color: Colors.white),
-                                const SizedBox(width: 3),
-                                Text(
-                                  'Aktif',
-                                  style: GoogleFonts.plusJakartaSans(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w700,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 14.0),
-                    Text(
-                      'Belum Skrining',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: isUnscreenedSelected
-                            ? Colors.white.withValues(alpha: 0.9)
-                            : AppColors.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: 4.0),
-                    Text(
-                      '$_remainingCount',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 26,
-                        fontWeight: FontWeight.w800,
-                        color: isUnscreenedSelected ? Colors.white : AppColors.statusWarning,
-                        height: 1.0,
-                      ),
-                    ),
-                    const SizedBox(height: 4.0),
-                    Text(
-                      'Perlu diperiksa',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w500,
-                        color: isUnscreenedSelected
-                            ? Colors.white.withValues(alpha: 0.8)
-                            : AppColors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        );
-      },
+    return Row(
+      children: [
+        Expanded(
+          child: _StatFilterCard(
+            title: 'Terpantau',
+            subtitle: 'Sudah skrining',
+            count: _screenedCount,
+            icon: Icons.check_circle_outline_rounded,
+            accentColor: AppColors.primary,
+            iconBgColor: AppColors.secondaryContainer,
+            isSelected: isScreenedSelected,
+            onTap: () {
+              setState(() {
+                _selectedCategory = isScreenedSelected ? 'Semua' : 'Sudah Skrining';
+              });
+            },
+          ),
+        ),
+        const SizedBox(width: 12.0),
+        Expanded(
+          child: _StatFilterCard(
+            title: 'Belum Skrining',
+            subtitle: 'Perlu diperiksa',
+            count: _remainingCount,
+            icon: Icons.pending_actions_rounded,
+            accentColor: AppColors.statusWarning,
+            iconBgColor: AppColors.statusWarning.withValues(alpha: 0.12),
+            isSelected: isUnscreenedSelected,
+            onTap: () {
+              setState(() {
+                _selectedCategory = isUnscreenedSelected ? 'Semua' : 'Belum Skrining';
+              });
+            },
+          ),
+        ),
+      ],
     );
   }
 
-  // Full-width Search Bar
+  // Full-width Search Bar with focus highlight
   Widget _buildSearchBar() {
-    return Container(
-      height: 48.0,
+    final hasFocus = _searchFocusNode.hasFocus;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 180),
+      height: 46.0,
       decoration: BoxDecoration(
         color: AppColors.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(14.0),
         border: Border.all(
-          color: AppColors.borderSubtle,
-          width: 1.0,
+          color: hasFocus ? AppColors.primary : AppColors.borderSubtle,
+          width: hasFocus ? 1.5 : 1.0,
         ),
       ),
       child: TextField(
@@ -517,14 +330,14 @@ class _SkriningScreenState extends State<SkriningScreen> {
           });
         },
         decoration: InputDecoration(
-          hintText: 'Cari nama pasien...',
+          hintText: 'Cari nama atau alamat lansia...',
           hintStyle: GoogleFonts.plusJakartaSans(
             color: AppColors.outline,
             fontSize: 13.0,
           ),
-          prefixIcon: const Icon(
+          prefixIcon: Icon(
             Icons.search_rounded,
-            color: AppColors.outline,
+            color: hasFocus ? AppColors.primary : AppColors.outline,
             size: 20,
           ),
           suffixIcon: _searchQuery.isNotEmpty
@@ -539,7 +352,7 @@ class _SkriningScreenState extends State<SkriningScreen> {
                 )
               : null,
           border: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 12.0),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 11.0),
         ),
         style: GoogleFonts.plusJakartaSans(
           color: AppColors.textPrimary,
@@ -646,24 +459,38 @@ class _SkriningScreenState extends State<SkriningScreen> {
     final filtered = _filteredPatients;
 
     if (filtered.isEmpty) {
+      final isSearching = _searchQuery.trim().isNotEmpty;
       return Center(
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 48.0),
           child: Column(
             children: [
-              const Icon(
-                Icons.person_search_rounded,
-                size: 48.0,
-                color: AppColors.outlineVariant,
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(16.0),
+                ),
+                child: const Icon(
+                  Icons.person_search_rounded,
+                  size: 28.0,
+                  color: AppColors.outline,
+                ),
               ),
               const SizedBox(height: 12.0),
               Text(
-                'Pasien tidak ditemukan',
+                isSearching
+                    ? 'Lansia tidak ditemukan'
+                    : _selectedCategory == 'Belum Skrining'
+                        ? 'Semua lansia sudah skrining bulan ini'
+                        : 'Belum ada data lansia',
                 style: GoogleFonts.plusJakartaSans(
                   fontWeight: FontWeight.w600,
-                  color: AppColors.onSurfaceVariant,
-                  fontSize: 14.0,
+                  color: AppColors.textSecondary,
+                  fontSize: 13.5,
                 ),
+                textAlign: TextAlign.center,
               ),
             ],
           ),
@@ -675,7 +502,7 @@ class _SkriningScreenState extends State<SkriningScreen> {
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       itemCount: filtered.length,
-      separatorBuilder: (context, index) => const SizedBox(height: 12.0),
+      separatorBuilder: (context, index) => const SizedBox(height: 10.0),
       itemBuilder: (context, index) {
         final patient = filtered[index];
         return _buildPatientCard(patient);
@@ -683,7 +510,7 @@ class _SkriningScreenState extends State<SkriningScreen> {
     );
   }
 
-  // Patient Card with dynamic action button
+  // Minimalist, flat Patient Card with clean hierarchy and zero heavy shadows
   Widget _buildPatientCard(Map<String, dynamic> patient) {
     final name = patient['name'] as String;
     final age = patient['age'] as String;
@@ -695,269 +522,184 @@ class _SkriningScreenState extends State<SkriningScreen> {
     final isSynced = patient['isSynced'] as bool? ?? true;
 
     return Container(
-      padding: const EdgeInsets.all(16.0),
+      padding: const EdgeInsets.all(14.0),
       decoration: BoxDecoration(
         color: AppColors.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(24.0),
+        borderRadius: BorderRadius.circular(18.0),
         border: Border.all(
-          color: AppColors.borderSubtle.withValues(alpha: 0.5),
+          color: AppColors.borderSubtle.withValues(alpha: 0.75),
           width: 1.0,
         ),
-        boxShadow: const [
-          BoxShadow(
-            color: Color.fromRGBO(0, 0, 0, 0.04),
-            blurRadius: 24,
-            offset: Offset(0, 4),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Avatar
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: avatarBg,
-                  borderRadius: BorderRadius.circular(16.0),
+          GestureDetector(
+            onTap: () => _navigateToDetail(patient),
+            behavior: HitTestBehavior.opaque,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: avatarBg,
+                    borderRadius: BorderRadius.circular(13.0),
+                  ),
+                  child: Icon(
+                    Icons.person_rounded,
+                    color: avatarColor,
+                    size: 22,
+                  ),
                 ),
-                child: Icon(
-                  Icons.person_rounded,
-                  color: avatarColor,
-                  size: 24,
-                ),
-              ),
-              const SizedBox(width: 16.0),
-
-              // Title and details
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Row(
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  name,
-                                  style: GoogleFonts.plusJakartaSans(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.onSurface,
-                                  ),
-                                  overflow: TextOverflow.ellipsis,
-                                  maxLines: 1,
-                                ),
+                const SizedBox(width: 12.0),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              name,
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.textPrimary,
+                                letterSpacing: -0.2,
                               ),
-                              if (!isSynced) ...[
-                                const SizedBox(width: 6.0),
-                                const SyncStatusBadge(isSynced: false),
-                              ],
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8.0),
-
-                        // Age Pill
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 8.0, vertical: 3.0),
-                          decoration: BoxDecoration(
-                            color: AppColors.secondaryContainer,
-                            borderRadius: BorderRadius.circular(6.0),
-                          ),
-                          child: Text(
-                            '$age Thn',
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.onSecondaryContainer,
+                              overflow: TextOverflow.ellipsis,
+                              maxLines: 1,
                             ),
                           ),
+                          if (!isSynced) ...[
+                            const SizedBox(width: 6.0),
+                            const SyncStatusBadge(isSynced: false),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 3.0),
+                      Text(
+                        '$age Thn  •  $address',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 12.5,
+                          color: AppColors.textSecondary,
                         ),
-                      ],
+                        overflow: TextOverflow.ellipsis,
+                        maxLines: 1,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8.0),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  color: AppColors.outlineVariant,
+                  size: 20,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12.0),
+          if (isScreened)
+            GestureDetector(
+              onTap: () => _navigateToDetail(patient),
+              child: Container(
+                height: 40.0,
+                padding: const EdgeInsets.symmetric(horizontal: 12.0),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFECFDF5),
+                  borderRadius: BorderRadius.circular(12.0),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(
+                      Icons.check_circle_rounded,
+                      color: AppColors.primary,
+                      size: 16.0,
                     ),
-                    const SizedBox(height: 6.0),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(
-                          Icons.location_on_outlined,
-                          size: 16.0,
-                          color: AppColors.onSurfaceVariant,
-                        ),
-                        const SizedBox(width: 4.0),
-                        Expanded(
-                          child: Text(
-                            address,
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: 13,
-                              color: AppColors.onSurfaceVariant,
-                              height: 1.3,
-                            ),
-                          ),
-                        ),
-                      ],
+                    const SizedBox(width: 6.0),
+                    Text(
+                      'Sudah skrining bulan ini',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.primary,
+                      ),
                     ),
                   ],
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 16.0),
-          Container(
-            height: 1.0,
-            color: AppColors.borderSubtle.withValues(alpha: 0.5),
-          ),
-          const SizedBox(height: 16.0),
-          Row(
-            children: [
-              // Show checkup status or action buttons
-              if (isScreened) ...[
-                // Already Screened Status
-                Expanded(
-                  child: Container(
-                    height: 40.0,
-                    padding: const EdgeInsets.symmetric(horizontal: 12.0),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFE8F5E9), // Premium light green
-                      borderRadius: BorderRadius.circular(12.0),
-                    ),
-                    alignment: Alignment.center,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(
-                          Icons.check_circle_rounded,
-                          color: Color(0xFF2E7D32),
-                          size: 18.0,
-                        ),
-                        const SizedBox(width: 8.0),
-                        Text(
-                          'SUDAH SKRINING BULAN INI',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                            color: const Color(0xFF2E7D32),
-                            letterSpacing: 0.5,
-                          ),
-                        ),
-                      ],
+            )
+          else
+            _SpringButton(
+              onTap: () async {
+                _searchFocusNode.unfocus();
+                FocusManager.instance.primaryFocus?.unfocus();
+
+                final result = await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => SkriningBaruScreen(
+                      patientId: patient['id'] as String,
+                      name: name,
+                      age: age,
+                      gender: patient['gender'] as String,
+                      existingScreenings: screenings,
                     ),
                   ),
-                ),
-                const SizedBox(width: 12.0),
-                // See Detail button
-                _SpringButton(
-                  onTap: () {
-                    _navigateToDetail(patient);
-                  },
-                  child: Container(
-                    height: 40.0,
-                    width: 48.0,
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceContainerLow,
-                      borderRadius: BorderRadius.circular(12.0),
-                    ),
-                    alignment: Alignment.center,
-                    child: const Icon(
-                      Icons.chevron_right_rounded,
-                      color: AppColors.primary,
-                      size: 24,
-                    ),
-                  ),
-                ),
-              ] else ...[
-                // Not Screened yet: Start screening action button
-                Expanded(
-                  child: _SpringButton(
-                    onTap: () async {
-                      // Dismiss focus before opening new screen
+                );
+
+                if (mounted) {
+                  _searchFocusNode.unfocus();
+                  FocusManager.instance.primaryFocus?.unfocus();
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted) {
                       _searchFocusNode.unfocus();
                       FocusManager.instance.primaryFocus?.unfocus();
+                    }
+                  });
+                }
 
-                      // Navigate to new screening
-                      final result = await Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => SkriningBaruScreen(
-                            patientId: patient['id'] as String,
-                            name: name,
-                            age: age,
-                            gender: patient['gender'] as String,
-                            existingScreenings: screenings,
-                          ),
-                        ),
-                      );
-
-                      // Ensure search field is not focused upon returning
-                      if (mounted) {
-                        _searchFocusNode.unfocus();
-                        FocusManager.instance.primaryFocus?.unfocus();
-                        WidgetsBinding.instance.addPostFrameCallback((_) {
-                          if (mounted) {
-                            _searchFocusNode.unfocus();
-                            FocusManager.instance.primaryFocus?.unfocus();
-                          }
-                        });
-                      }
-
-                      if (result == true && mounted) {
-                        _fetchPatients();
-                        AppToast.show(
-                          context: context,
-                          message: 'Hasil skrining untuk $name berhasil disimpan',
-                          type: AppToastType.success,
-                        );
-                      }
-                    },
-                    child: Container(
-                      height: 40.0,
-                      decoration: BoxDecoration(
-                        color: AppColors.primary,
-                        borderRadius: BorderRadius.circular(12.0),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.primary.withValues(alpha: 0.15),
-                            blurRadius: 8,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      alignment: Alignment.center,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(
-                            Icons.add_circle_outline_rounded,
-                            color: Colors.white,
-                            size: 16.0,
-                          ),
-                          const SizedBox(width: 8.0),
-                          Text(
-                            'Mulai Skrining',
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ],
+                if (result == true && mounted) {
+                  _fetchPatients();
+                  AppToast.show(
+                    context: context,
+                    message: 'Hasil skrining untuk $name berhasil disimpan',
+                    type: AppToastType.success,
+                  );
+                }
+              },
+              child: Container(
+                height: 46.0,
+                decoration: BoxDecoration(
+                  color: AppColors.primary,
+                  borderRadius: BorderRadius.circular(16.0),
+                ),
+                alignment: Alignment.center,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(
+                      Icons.add_circle_outline_rounded,
+                      color: Colors.white,
+                      size: 17.0,
+                    ),
+                    const SizedBox(width: 8.0),
+                    Text(
+                      'Mulai Skrining',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
                       ),
                     ),
-                  ),
+                  ],
                 ),
-              ],
-            ],
-          ),
+              ),
+            ),
         ],
       ),
     );
@@ -1014,6 +756,110 @@ class _SkriningScreenState extends State<SkriningScreen> {
       });
       _fetchPatients();
     }
+  }
+}
+
+class _StatFilterCard extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final int count;
+  final IconData icon;
+  final Color accentColor;
+  final Color iconBgColor;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _StatFilterCard({
+    required this.title,
+    required this.subtitle,
+    required this.count,
+    required this.icon,
+    required this.accentColor,
+    required this.iconBgColor,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return _SpringButton(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOutCubic,
+        padding: const EdgeInsets.all(14.0),
+        decoration: BoxDecoration(
+          color: isSelected ? accentColor : AppColors.surfaceContainerLowest,
+          borderRadius: BorderRadius.circular(16.0),
+          border: Border.all(
+            color: isSelected ? accentColor : AppColors.borderSubtle.withValues(alpha: 0.75),
+            width: isSelected ? 1.5 : 1.0,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? Colors.white.withValues(alpha: 0.2)
+                        : iconBgColor,
+                    borderRadius: BorderRadius.circular(10.0),
+                  ),
+                  child: Icon(
+                    icon,
+                    color: isSelected ? Colors.white : accentColor,
+                    size: 18.0,
+                  ),
+                ),
+                Text(
+                  '$count',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w800,
+                    color: isSelected
+                        ? Colors.white
+                        : (accentColor == AppColors.primary
+                            ? AppColors.textPrimary
+                            : accentColor),
+                    height: 1.0,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12.0),
+            Text(
+              title,
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: isSelected ? Colors.white : AppColors.textPrimary,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: 2.0),
+            Text(
+              subtitle,
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+                color: isSelected
+                    ? Colors.white.withValues(alpha: 0.85)
+                    : AppColors.textSecondary,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 

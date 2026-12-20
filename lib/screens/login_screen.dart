@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:lottie/lottie.dart';
@@ -276,17 +276,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                     color: Colors.white,
                                     shape: BoxShape.circle,
                                   ),
-                                  padding: const EdgeInsets.all(4),
-                                  child: Image.network(
-                                    'https://developers.google.com/identity/images/g-logo.png',
-                                    fit: BoxFit.contain,
-                                    errorBuilder: (context, error, stackTrace) {
-                                      return const Icon(
-                                        Icons.g_mobiledata,
-                                        size: 18,
-                                        color: Colors.red,
-                                      );
-                                    },
+                                  padding: const EdgeInsets.all(4.5),
+                                  child: CustomPaint(
+                                    painter: _GoogleLogoPainter(),
                                   ),
                                 ),
                                 const SizedBox(width: 12),
@@ -609,4 +601,53 @@ class _LoginSuccessSheet extends StatelessWidget {
       ),
     );
   }
+}
+
+class _GoogleLogoPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final double s = math.min(size.width, size.height);
+    final Offset center = Offset(size.width / 2, size.height / 2);
+    final double outerR = s / 2;
+    final double innerR = outerR * (7.25 / 12.0);
+    final Rect outerRect = Rect.fromCircle(center: center, radius: outerR);
+    final Rect innerRect = Rect.fromCircle(center: center, radius: innerR);
+
+    double degToRad(double deg) => deg * math.pi / 180.0;
+
+    void drawSegment(Color color, double startDeg, double endDeg) {
+      final double startRad = degToRad(startDeg);
+      final double sweepRad = degToRad(endDeg - startDeg);
+      final Path path = Path()
+        ..arcTo(outerRect, startRad, sweepRad, true)
+        ..arcTo(innerRect, startRad + sweepRad, -sweepRad, false)
+        ..close();
+      canvas.drawPath(path, Paint()..color = color);
+    }
+
+    // Red (top)
+    drawSegment(const Color(0xFFEA4335), 207.0, 315.0);
+    // Yellow (left)
+    drawSegment(const Color(0xFFFBBC05), 153.0, 207.0);
+    // Green (bottom)
+    drawSegment(const Color(0xFF34A853), 40.0, 153.0);
+
+    // Blue (right arc + horizontal bar)
+    final double barTopY = center.dy - outerR * 0.15;
+    final double barBottomY = center.dy + outerR * 0.225;
+    final double blueStartRad = math.asin(-0.15);
+    final double blueEndRad = degToRad(40.0);
+    final double innerBarBottomRad = math.asin((barBottomY - center.dy) / innerR);
+
+    final Path bluePath = Path()
+      ..moveTo(center.dx, barTopY)
+      ..arcTo(outerRect, blueStartRad, blueEndRad - blueStartRad, false)
+      ..arcTo(innerRect, blueEndRad, innerBarBottomRad - blueEndRad, false)
+      ..lineTo(center.dx, barBottomY)
+      ..close();
+    canvas.drawPath(bluePath, Paint()..color = const Color(0xFF4285F4));
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

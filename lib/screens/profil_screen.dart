@@ -1,5 +1,5 @@
 import 'dart:ui';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -7,10 +7,11 @@ import 'package:google_sign_in/google_sign_in.dart';
 import '../theme.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/app_pull_to_refresh.dart';
-import '../widgets/medical_disclaimer_card.dart';
 import '../services/kader_auth_service.dart';
+import '../services/app_update_service.dart';
+import '../services/network_connectivity_service.dart';
+import '../widgets/app_update_dialog.dart';
 import '../database/app_database.dart';
-import '../services/sync_service.dart';
 import 'welcome_screen.dart';
 
 
@@ -28,6 +29,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
   String _birthDate = ''; // YYYY-MM-DD format
   String _address = '';
   bool _isSaving = false;
+  bool _isCheckingUpdate = false;
 
   @override
   void initState() {
@@ -170,8 +172,6 @@ class _ProfilScreenState extends State<ProfilScreen> {
                     _buildMenuAplikasi(context),
                     const SizedBox(height: 32.0),
                     _buildLogoutButton(context),
-                    const SizedBox(height: 24.0),
-                    _buildVersionText(),
                   ],
                 ),
               ),
@@ -262,90 +262,104 @@ class _ProfilScreenState extends State<ProfilScreen> {
     );
   }
 
-  // Profile Header (Avatar, Name, Role Badge, Email)
+  // Profile Header (Minimalist Elevated Identity Card)
   Widget _buildProfileHeader(BuildContext context) {
     final email = _user?.email ?? 'kader@posyandusakura.id';
 
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.only(top: 18.0, bottom: 20.0),
-        child: Column(
-          children: [
-            // Profile image with clean minimal border, strictly zero blur glow
-            Container(
-              width: 88.0,
-              height: 88.0,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColors.surfaceContainerLowest,
-                border: Border.all(
-                  color: AppColors.borderSubtle,
-                  width: 2.0,
-                ),
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(44.0),
-                child: _buildAvatarWidget(),
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 24.0),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(24.0),
+        border: Border.all(
+          color: AppColors.borderSubtle.withValues(alpha: 0.8),
+          width: 1.0,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          // Profile image with crisp double-ring, strictly zero blur glow
+          Container(
+            width: 88.0,
+            height: 88.0,
+            padding: const EdgeInsets.all(3.0),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.surfaceContainerLowest,
+              border: Border.all(
+                color: AppColors.primary.withValues(alpha: 0.2),
+                width: 1.5,
               ),
             ),
-            const SizedBox(height: 14.0),
-
-            // User Name
-            Text(
-              _name.isNotEmpty ? _name : 'Kader Posyandu',
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 19.0,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
-                letterSpacing: -0.3,
-              ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(42.0),
+              child: _buildAvatarWidget(),
             ),
-            const SizedBox(height: 6.0),
+          ),
+          const SizedBox(height: 14.0),
 
-            // Role Badge
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 4.0),
-              decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(8.0),
-                border: Border.all(
-                  color: AppColors.primary.withValues(alpha: 0.15),
-                  width: 1.0,
+          // User Name
+          Text(
+            _name.isNotEmpty ? _name : 'Kader Posyandu',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 20.0,
+              fontWeight: FontWeight.w800,
+              color: AppColors.textPrimary,
+              letterSpacing: -0.4,
+            ),
+          ),
+          const SizedBox(height: 4.0),
+
+          // User Email
+          Text(
+            email,
+            textAlign: TextAlign.center,
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 13.0,
+              color: AppColors.textSecondary,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 12.0),
+
+          // Role Badge
+          Container(
+            padding:
+                const EdgeInsets.symmetric(horizontal: 12.0, vertical: 5.0),
+            decoration: BoxDecoration(
+              color: AppColors.primary.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(10.0),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.verified_user_outlined,
+                  size: 13.5,
+                  color: AppColors.primary,
                 ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.verified_user_outlined,
-                    size: 13.0,
+                const SizedBox(width: 6.0),
+                Text(
+                  'Kader Posyandu Sakura RW 06',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
                     color: AppColors.primary,
                   ),
-                  const SizedBox(width: 5.0),
-                  Text(
-                    'Kader Posyandu Sakura RW 06',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.primary,
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
-            const SizedBox(height: 6.0),
-
-            // User Email
-            Text(
-              email,
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 13.0,
-                color: AppColors.textSecondary,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -366,8 +380,8 @@ class _ProfilScreenState extends State<ProfilScreen> {
     );
   }
 
-  // Account Menu Box (Grouped Bento)
-  Widget _buildMenuAkun(BuildContext context) {
+  // Shared Grouped Bento Card Container
+  Widget _buildMenuCard(List<Widget> children) {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surfaceContainerLowest,
@@ -378,95 +392,88 @@ class _ProfilScreenState extends State<ProfilScreen> {
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 12,
+            color: Colors.black.withValues(alpha: 0.025),
+            blurRadius: 14,
             offset: const Offset(0, 3),
           ),
         ],
       ),
-      child: Column(
-        children: [
-          _buildRowItem(
-            context: context,
-            icon: Icons.person_outline_rounded,
-            iconColor: AppColors.primary,
-            iconBgColor: AppColors.primary.withValues(alpha: 0.1),
-            title: 'Informasi Pribadi',
-            onTap: () {
-              _showInformasiPribadi(context);
-            },
-          ),
-        ],
-      ),
+      child: Column(children: children),
     );
+  }
+
+  // Account Menu Box (Grouped Bento)
+  Widget _buildMenuAkun(BuildContext context) {
+    return _buildMenuCard([
+      _buildRowItem(
+        context: context,
+        icon: Icons.person_outline_rounded,
+        iconColor: AppColors.primary,
+        iconBgColor: AppColors.primary.withValues(alpha: 0.08),
+        title: 'Informasi Pribadi',
+        subtitle: 'Data diri & domisili kader',
+        onTap: () {
+          _showInformasiPribadi(context);
+        },
+      ),
+    ]);
   }
 
   // App Menu Box (Grouped Bento)
   Widget _buildMenuAplikasi(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(20.0),
-        border: Border.all(
-          color: AppColors.borderSubtle.withValues(alpha: 0.8),
-          width: 1.0,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 12,
-            offset: const Offset(0, 3),
-          ),
-        ],
+    return _buildMenuCard([
+      _buildRowItem(
+        context: context,
+        icon: Icons.help_outline_rounded,
+        iconColor: AppColors.primary,
+        iconBgColor: AppColors.primary.withValues(alpha: 0.08),
+        title: 'Pusat Bantuan',
+        subtitle: 'Kontak dukungan teknis aplikasi',
+        onTap: () {
+          _showPusatBantuan(context);
+        },
       ),
-      child: Column(
-        children: [
-          _buildRowItem(
-            context: context,
-            icon: Icons.help_outline_rounded,
-            iconColor: AppColors.primary,
-            iconBgColor: AppColors.surfaceContainerLow,
-            title: 'Pusat Bantuan',
-            onTap: () {
-              _showPusatBantuan(context);
-            },
-          ),
-          _buildDivider(),
-          _buildRowItem(
-            context: context,
-            icon: Icons.info_outline_rounded,
-            iconColor: AppColors.primary,
-            iconBgColor: AppColors.surfaceContainerLow,
-            title: 'Tentang Aplikasi',
-            onTap: () {
-              _showTentangAplikasi(context);
-            },
-          ),
-          _buildDivider(),
-          _buildRowItem(
-            context: context,
-            icon: Icons.privacy_tip_outlined,
-            iconColor: AppColors.primary,
-            iconBgColor: AppColors.surfaceContainerLow,
-            title: 'Kebijakan Privasi',
-            onTap: () {
-              _showKebijakanPrivasi(context);
-            },
-          ),
-          _buildDivider(),
-          _buildRowItem(
-            context: context,
-            icon: Icons.cleaning_services_outlined,
-            iconColor: AppColors.tertiary,
-            iconBgColor: AppColors.tertiary.withValues(alpha: 0.1),
-            title: 'Bersihkan Data & Sinkron Ulang',
-            onTap: () {
-              _showBersihkanDataDialog(context);
-            },
-          ),
-        ],
+      _buildDivider(),
+      _buildRowItem(
+        context: context,
+        icon: Icons.system_update_rounded,
+        iconColor: AppColors.primary,
+        iconBgColor: AppColors.primary.withValues(alpha: 0.08),
+        title: 'Cek Pembaruan',
+        subtitle: _isCheckingUpdate
+            ? 'Memeriksa versi terbaru...'
+            : 'Periksa versi terbaru aplikasi',
+        onTap: () {
+          if (!_isCheckingUpdate) {
+            _handleCheckUpdate(context);
+          }
+        },
       ),
-    );
+      _buildDivider(),
+      _buildRowItem(
+        context: context,
+        icon: Icons.info_outline_rounded,
+        iconColor: AppColors.primary,
+        iconBgColor: AppColors.primary.withValues(alpha: 0.08),
+        title: 'Tentang Aplikasi',
+        subtitle: 'Versi, informasi aplikasi & lisensi',
+        onTap: () {
+          _showTentangAplikasi(context);
+        },
+      ),
+      _buildDivider(),
+      _buildRowItem(
+        context: context,
+        icon: Icons.privacy_tip_outlined,
+        iconColor: AppColors.primary,
+        iconBgColor: AppColors.primary.withValues(alpha: 0.08),
+        title: 'Kebijakan Privasi',
+        subtitle: 'Keamanan & kerahasiaan data warga',
+        onTap: () {
+          _showKebijakanPrivasi(context);
+        },
+      ),
+    ]);
   }
 
   // Common Group List Item Row
@@ -476,6 +483,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
     required Color iconColor,
     required Color iconBgColor,
     required String title,
+    String? subtitle,
     required VoidCallback onTap,
   }) {
     return _SpringButton(
@@ -485,15 +493,11 @@ class _ProfilScreenState extends State<ProfilScreen> {
         child: Row(
           children: [
             Container(
-              width: 38.0,
-              height: 38.0,
+              width: 40.0,
+              height: 40.0,
               decoration: BoxDecoration(
                 color: iconBgColor,
                 borderRadius: BorderRadius.circular(12.0),
-                border: Border.all(
-                  color: AppColors.borderSubtle,
-                  width: 0.8,
-                ),
               ),
               child: Icon(
                 icon,
@@ -503,13 +507,29 @@ class _ProfilScreenState extends State<ProfilScreen> {
             ),
             const SizedBox(width: 14.0),
             Expanded(
-              child: Text(
-                title,
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 2.0),
+                    Text(
+                      subtitle,
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 12.0,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
             const Icon(
@@ -523,13 +543,13 @@ class _ProfilScreenState extends State<ProfilScreen> {
     );
   }
 
-  // Divider
+  // Divider aligned with row text
   Widget _buildDivider() {
-    return const Divider(
+    return Divider(
       height: 1.0,
-      thickness: 0.5,
-      color: AppColors.borderSubtle,
-      indent: 16.0,
+      thickness: 0.6,
+      color: AppColors.borderSubtle.withValues(alpha: 0.8),
+      indent: 70.0,
       endIndent: 16.0,
     );
   }
@@ -542,21 +562,14 @@ class _ProfilScreenState extends State<ProfilScreen> {
       },
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: 16.0),
+        height: 52.0,
         decoration: BoxDecoration(
-          color: AppColors.surfaceContainerLowest,
+          color: AppColors.error.withValues(alpha: 0.05),
           borderRadius: BorderRadius.circular(16.0),
           border: Border.all(
-            color: AppColors.error.withValues(alpha: 0.25),
+            color: AppColors.error.withValues(alpha: 0.22),
             width: 1.0,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.02),
-              blurRadius: 10,
-              offset: const Offset(0, 2),
-            ),
-          ],
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -564,13 +577,13 @@ class _ProfilScreenState extends State<ProfilScreen> {
             const Icon(
               Icons.logout_rounded,
               color: AppColors.error,
-              size: 20.0,
+              size: 19.0,
             ),
             const SizedBox(width: 8.0),
             Text(
               'Keluar dari Akun',
               style: GoogleFonts.plusJakartaSans(
-                fontSize: 15.0,
+                fontSize: 14.5,
                 fontWeight: FontWeight.w700,
                 color: AppColors.error,
               ),
@@ -721,170 +734,6 @@ class _ProfilScreenState extends State<ProfilScreen> {
     );
   }
 
-  // Dialog Bersihkan Data Pengujian & Sinkron Ulang
-  void _showBersihkanDataDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      barrierDismissible: true,
-      builder: (BuildContext dialogContext) {
-        return BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 4.0, sigmaY: 4.0),
-          child: Dialog(
-            backgroundColor: Colors.transparent,
-            elevation: 0,
-            insetPadding: const EdgeInsets.symmetric(horizontal: 24.0),
-            child: Container(
-              padding: const EdgeInsets.all(24.0),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceContainerLowest,
-                borderRadius: BorderRadius.circular(24.0),
-                border: Border.all(
-                  color: AppColors.borderSubtle,
-                  width: 1.0,
-                ),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 56,
-                    height: 56,
-                    decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.1),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.cleaning_services_outlined,
-                      color: AppColors.primary,
-                      size: 28,
-                    ),
-                  ),
-                  const SizedBox(height: 18.0),
-                  Text(
-                    'Bersihkan Data Uji Coba?',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 8.0),
-                  Text(
-                    'Tindakan ini akan mengosongkan seluruh data lokal di perangkat dan memperbarui data dari server Posyandu Sakura RW 06.',
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 13,
-                      color: AppColors.textSecondary,
-                      height: 1.5,
-                    ),
-                  ),
-                  const SizedBox(height: 24.0),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          style: OutlinedButton.styleFrom(
-                            side: const BorderSide(color: AppColors.borderSubtle),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16.0),
-                            ),
-                            padding: const EdgeInsets.symmetric(vertical: 14.0),
-                          ),
-                          onPressed: () => Navigator.pop(dialogContext),
-                          child: Text(
-                            'Batal',
-                            style: GoogleFonts.plusJakartaSans(
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.textSecondary,
-                              fontSize: 14,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12.0),
-                      Expanded(
-                        child: SizedBox(
-                          height: 52,
-                          child: ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.primary,
-                              foregroundColor: Colors.white,
-                              elevation: 0,
-                              shadowColor: Colors.transparent,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16.0),
-                              ),
-                            ),
-                            onPressed: () async {
-                              Navigator.pop(dialogContext);
-                              try {
-                                await AppDatabase.instance.clearAllData();
-                                await SyncService.instance.syncAll();
-                                if (context.mounted) {
-                                  AppToast.show(
-                                    context: context,
-                                    message: 'Data berhasil dibersihkan dan disinkronkan',
-                                    type: AppToastType.success,
-                                  );
-                                }
-                              } catch (e) {
-                                if (context.mounted) {
-                                  AppToast.show(
-                                    context: context,
-                                    message: 'Gagal membersihkan data: $e',
-                                    type: AppToastType.error,
-                                  );
-                                }
-                              }
-                            },
-                            child: Text(
-                              'Ya, Bersihkan',
-                              style: GoogleFonts.plusJakartaSans(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 14,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  // Version Info Text
-  Widget _buildVersionText() {
-    return Center(
-      child: Column(
-        children: [
-          Text(
-            'Info Lansia • Versi 2.0.0',
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 12.5,
-              color: AppColors.textSecondary,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 2.0),
-          Text(
-            'Khusus Kader & Tenaga Kesehatan Posyandu Sakura RW 06',
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 11.0,
-              color: AppColors.outline,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   // Dialog for Informasi Pribadi (No redundant (X) button, only bottom buttons)
   void _showInformasiPribadi(BuildContext context) {
     showDialog(
@@ -913,15 +762,51 @@ class _ProfilScreenState extends State<ProfilScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    'Informasi Pribadi Kader',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary,
-                    ),
+                  Row(
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(12.0),
+                        ),
+                        child: const Icon(
+                          Icons.person_outline_rounded,
+                          color: AppColors.primary,
+                          size: 22.0,
+                        ),
+                      ),
+                      const SizedBox(width: 14.0),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Informasi Pribadi Kader',
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 17.5,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.textPrimary,
+                                letterSpacing: -0.3,
+                              ),
+                            ),
+                            const SizedBox(height: 2.0),
+                            Text(
+                              'Detail identitas akun aktif',
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 12.0,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 18.0),
+                  const Divider(height: 1.0, color: AppColors.borderSubtle),
+                  const SizedBox(height: 8.0),
                   _buildInfoRow('Nama Lengkap', _name.isNotEmpty ? _name : '-'),
                   _buildInfoDivider(),
                   _buildInfoRow(
@@ -965,8 +850,9 @@ class _ProfilScreenState extends State<ProfilScreen> {
                             backgroundColor: AppColors.primary,
                             foregroundColor: Colors.white,
                             elevation: 0,
+                            shadowColor: Colors.transparent,
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14.0),
+                              borderRadius: BorderRadius.circular(16.0),
                             ),
                             padding: const EdgeInsets.symmetric(vertical: 14.0),
                           ),
@@ -1697,7 +1583,46 @@ class _ProfilScreenState extends State<ProfilScreen> {
     );
   }
 
-  // Dialog for Tentang Aplikasi (Updated icon, version 2.0.0, and branding)
+  Future<void> _handleCheckUpdate(BuildContext context) async {
+    if (!NetworkConnectivityService.instance.isOnline.value) {
+      AppToast.show(
+        context: context,
+        message: 'Tidak ada koneksi internet untuk memeriksa pembaruan.',
+        type: AppToastType.warning,
+      );
+      return;
+    }
+
+    setState(() => _isCheckingUpdate = true);
+    try {
+      final updateInfo = await AppUpdateService.instance.checkForUpdate();
+      if (!context.mounted) return;
+
+      if (updateInfo != null) {
+        await AppUpdateDialog.show(context, updateInfo);
+      } else {
+        AppToast.show(
+          context: context,
+          message: 'Aplikasi sudah menggunakan versi terbaru.',
+          type: AppToastType.success,
+        );
+      }
+    } catch (_) {
+      if (context.mounted) {
+        AppToast.show(
+          context: context,
+          message: 'Gagal memeriksa pembaruan. Coba beberapa saat lagi.',
+          type: AppToastType.error,
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isCheckingUpdate = false);
+      }
+    }
+  }
+
+  // Dialog for Tentang Aplikasi (Updated icon, version 2.1.0, and branding)
   void _showTentangAplikasi(BuildContext context) {
     showDialog(
       context: context,
@@ -1773,7 +1698,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
                         borderRadius: BorderRadius.circular(6.0),
                       ),
                       child: Text(
-                        'Versi 2.0.0',
+                        'Versi 2.1.0',
                         style: GoogleFonts.plusJakartaSans(
                           fontSize: 12,
                           color: AppColors.primary,
@@ -1791,14 +1716,6 @@ class _ProfilScreenState extends State<ProfilScreen> {
                         height: 1.5,
                       ),
                     ),
-                    const SizedBox(height: 16.0),
-
-                    // Medical Guidelines & Disclaimer
-                    const MedicalDisclaimerCard(
-                      showSourcesList: true,
-                      margin: EdgeInsets.zero,
-                    ),
-
                     const SizedBox(height: 18.0),
                     const Divider(height: 1.0, color: AppColors.borderSubtle),
                     const SizedBox(height: 12.0),
@@ -1983,6 +1900,7 @@ class _SpringButtonState extends State<_SpringButton>
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTapDown: (_) => _controller.reverse(),
       onTapUp: (_) {
         _controller.forward();

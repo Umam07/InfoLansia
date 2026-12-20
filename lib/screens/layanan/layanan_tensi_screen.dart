@@ -1,10 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../theme.dart';
 import '../pasien/detail_pasien_screen.dart';
 import '../../widgets/app_pull_to_refresh.dart';
-import '../../widgets/medical_disclaimer_card.dart';
 import '../../constants/medical_guidelines.dart';
 
 class LayananTensiScreen extends StatefulWidget {
@@ -209,28 +208,26 @@ class _LayananTensiScreenState extends State<LayananTensiScreen> {
                   children: [
                     // Bento Stats Overview
                     _buildStatsOverview(),
-                    const SizedBox(height: 20.0),
+                    const SizedBox(height: 16.0),
 
                     // Distribution Graphic Card
                     _buildDistributionCard(),
-                    const SizedBox(height: 24.0),
+                    const SizedBox(height: 20.0),
 
                     // Patient List Section Header
                     _buildSectionHeader(),
-                    const SizedBox(height: 14.0),
+                    const SizedBox(height: 12.0),
 
                     // Search Bar
                     _buildSearchBar(),
-                    const SizedBox(height: 12.0),
+                    const SizedBox(height: 10.0),
 
                     // Filter Chips
                     _buildFilterChips(),
-                    const SizedBox(height: 18.0),
+                    const SizedBox(height: 14.0),
 
                     // Patient Cards List
                     _buildPatientList(),
-                    const SizedBox(height: 16.0),
-                    const MedicalDisclaimerCard(source: MedicalGuidelines.bpSource),
                   ],
                 ),
               ),
@@ -260,28 +257,18 @@ class _LayananTensiScreenState extends State<LayananTensiScreen> {
           ),
           child: Row(
             children: [
-              _SpringButton(
-                onTap: () => Navigator.pop(context),
-                child: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(12.0),
-                    border: Border.all(
-                      color: AppColors.borderSubtle,
-                      width: 1.0,
-                    ),
-                  ),
-                  alignment: Alignment.center,
-                  child: const Icon(
-                    Icons.arrow_back_rounded,
-                    color: AppColors.textPrimary,
-                    size: 20.0,
-                  ),
+              IconButton(
+                onPressed: () => Navigator.pop(context),
+                icon: const Icon(
+                  Icons.arrow_back_rounded,
+                  color: AppColors.textPrimary,
+                  size: 22.0,
                 ),
+                tooltip: 'Kembali',
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
               ),
-              const SizedBox(width: 14.0),
+              const SizedBox(width: 8.0),
               Expanded(
                 child: Text(
                   'Pemeriksaan Tensi',
@@ -302,94 +289,79 @@ class _LayananTensiScreenState extends State<LayananTensiScreen> {
     );
   }
 
-  // 2. Bento Stats Overview (Strictly Zero Glow & Zero Gradient)
+  // 2. Minimalist Stats Overview (Clean, Scannable, Zero Glow)
   Widget _buildStatsOverview() {
     return Column(
       children: [
-        // Main Bento Block: Total Layanan Tensi (Solid Clean Container)
         Container(
           width: double.infinity,
-          padding: const EdgeInsets.all(20.0),
+          padding: const EdgeInsets.all(16.0),
           decoration: BoxDecoration(
             color: AppColors.surfaceContainerLowest,
-            borderRadius: BorderRadius.circular(20.0),
+            borderRadius: BorderRadius.circular(16.0),
             border: Border.all(
               color: AppColors.borderSubtle,
               width: 1.0,
             ),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: AppColors.secondaryContainer,
-                      borderRadius: BorderRadius.circular(12.0),
-                    ),
-                    child: const Icon(
-                      Icons.monitor_heart_rounded,
-                      color: AppColors.primary,
-                      size: 22,
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 4.0),
-                    decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(6.0),
-                    ),
-                    child: Text(
-                      '$_tensiCoverageRate% Cakupan Warga',
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '$_totalTensi',
                       style: GoogleFonts.plusJakartaSans(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.primary,
+                        fontSize: 28,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.textPrimary,
+                        height: 1.0,
                       ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16.0),
-              Text(
-                '$_totalTensi',
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 32,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary,
-                  height: 1.0,
+                    const SizedBox(height: 4.0),
+                    Text(
+                      _totalPatientsCount > 0
+                          ? 'Pemeriksaan tensi dari $_totalPatientsCount lansia'
+                          : 'Total pemeriksaan tensi tercatat',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 6.0),
-              Text(
-                _totalPatientsCount > 0
-                    ? 'Total riwayat skrining tensi tercatat dari $_totalPatientsCount lansia'
-                    : 'Total riwayat skrining tensi tercatat',
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.textSecondary,
+              const SizedBox(width: 12.0),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 5.0),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(8.0),
+                ),
+                child: Text(
+                  '$_tensiCoverageRate% Cakupan',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primary,
+                  ),
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 12.0),
-
-        // Row containing two smaller bento blocks
+        const SizedBox(height: 10.0),
         Row(
           children: [
-            // Rata-rata Tekanan Darah
             Expanded(
               child: Container(
-                padding: const EdgeInsets.all(16.0),
+                padding: const EdgeInsets.all(14.0),
                 decoration: BoxDecoration(
                   color: AppColors.surfaceContainerLowest,
-                  borderRadius: BorderRadius.circular(18.0),
+                  borderRadius: BorderRadius.circular(16.0),
                   border: Border.all(
                     color: AppColors.borderSubtle,
                     width: 1.0,
@@ -398,29 +370,15 @@ class _LayananTensiScreenState extends State<LayananTensiScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      width: 34,
-                      height: 34,
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceContainerLow,
-                        borderRadius: BorderRadius.circular(10.0),
-                      ),
-                      child: const Icon(
-                        Icons.speed_rounded,
-                        color: AppColors.textPrimary,
-                        size: 18,
-                      ),
-                    ),
-                    const SizedBox(height: 12.0),
                     Text(
                       'Rata-rata Tekanan',
                       style: GoogleFonts.plusJakartaSans(
-                        fontSize: 11,
+                        fontSize: 11.5,
                         fontWeight: FontWeight.w500,
                         color: AppColors.textSecondary,
                       ),
                     ),
-                    const SizedBox(height: 4.0),
+                    const SizedBox(height: 6.0),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.baseline,
                       textBaseline: TextBaseline.alphabetic,
@@ -449,15 +407,13 @@ class _LayananTensiScreenState extends State<LayananTensiScreen> {
                 ),
               ),
             ),
-            const SizedBox(width: 12.0),
-
-            // Laju Hipertensi (Warning indicator)
+            const SizedBox(width: 10.0),
             Expanded(
               child: Container(
-                padding: const EdgeInsets.all(16.0),
+                padding: const EdgeInsets.all(14.0),
                 decoration: BoxDecoration(
                   color: AppColors.surfaceContainerLowest,
-                  borderRadius: BorderRadius.circular(18.0),
+                  borderRadius: BorderRadius.circular(16.0),
                   border: Border.all(
                     color: AppColors.borderSubtle,
                     width: 1.0,
@@ -466,29 +422,15 @@ class _LayananTensiScreenState extends State<LayananTensiScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      width: 34,
-                      height: 34,
-                      decoration: BoxDecoration(
-                        color: AppColors.error.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(10.0),
-                      ),
-                      child: const Icon(
-                        Icons.warning_amber_rounded,
-                        color: AppColors.error,
-                        size: 18,
-                      ),
-                    ),
-                    const SizedBox(height: 12.0),
                     Text(
                       'Laju Hipertensi',
                       style: GoogleFonts.plusJakartaSans(
-                        fontSize: 11,
+                        fontSize: 11.5,
                         fontWeight: FontWeight.w500,
                         color: AppColors.textSecondary,
                       ),
                     ),
-                    const SizedBox(height: 4.0),
+                    const SizedBox(height: 6.0),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.baseline,
                       textBaseline: TextBaseline.alphabetic,
@@ -523,13 +465,13 @@ class _LayananTensiScreenState extends State<LayananTensiScreen> {
     );
   }
 
-  // 3. Distribution Graphic Card (Solid Modern Bars, Zero Glow)
+  // 3. Distribution Graphic Card (Minimalist, Solid Bars, Zero Glow)
   Widget _buildDistributionCard() {
     return Container(
-      padding: const EdgeInsets.all(20.0),
+      padding: const EdgeInsets.all(16.0),
       decoration: BoxDecoration(
         color: AppColors.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(20.0),
+        borderRadius: BorderRadius.circular(16.0),
         border: Border.all(
           color: AppColors.borderSubtle,
           width: 1.0,
@@ -538,42 +480,27 @@ class _LayananTensiScreenState extends State<LayananTensiScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Distribusi Tingkat Tekanan Darah',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 2.0),
-                  Text(
-                    'Perbandingan proporsi kondisi tensi lansia',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 11,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-              const Icon(
-                Icons.bar_chart_rounded,
-                color: AppColors.primary,
-                size: 22,
-              ),
-            ],
+          Text(
+            'Distribusi Tekanan Darah',
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 14.5,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textPrimary,
+            ),
           ),
-          const SizedBox(height: 24.0),
+          const SizedBox(height: 2.0),
+          Text(
+            'Proporsi kondisi tensi lansia',
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 11.5,
+              color: AppColors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 16.0),
 
           // Custom solid bar distribution painter with smooth animation
           SizedBox(
-            height: 150,
+            height: 136,
             child: TweenAnimationBuilder<double>(
               tween: Tween<double>(begin: 0.0, end: 1.0),
               duration: const Duration(milliseconds: 900),
@@ -831,7 +758,7 @@ class _LayananTensiScreenState extends State<LayananTensiScreen> {
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       itemCount: list.length,
-      separatorBuilder: (context, index) => const SizedBox(height: 12.0),
+      separatorBuilder: (context, index) => const SizedBox(height: 10.0),
       itemBuilder: (context, index) {
         final p = list[index];
         final String name = p['name'];
@@ -841,217 +768,146 @@ class _LayananTensiScreenState extends State<LayananTensiScreen> {
         final int dia = p['diastolic'];
         final String checkDate = p['checkDate'];
 
-        return Container(
-          padding: const EdgeInsets.all(16.0),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceContainerLowest,
-            borderRadius: BorderRadius.circular(18.0),
-            border: Border.all(
-              color: AppColors.borderSubtle,
-              width: 1.0,
+        return _SpringButton(
+          onTap: () {
+            final address = p['address'] as String;
+            final gender = p['gender'] as String;
+            final bDate = p['birthDate'] as DateTime;
+            final ageStr = p['age'] as String;
+
+            final months = [
+              'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+              'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+            ];
+            final birthDateStr = '${bDate.day} ${months[bDate.month - 1]} ${bDate.year}';
+
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => DetailPasienScreen(
+                  id: p['id'] as String?,
+                  name: name,
+                  age: ageStr,
+                  gender: gender,
+                  address: address,
+                  birthDate: birthDateStr,
+                  birthDateTime: bDate,
+                  healthStatus: status == 'Normal'
+                      ? 'Kesehatan Normal'
+                      : status == 'Pre-Hipertensi'
+                          ? 'Pre-Hipertensi Terkontrol'
+                          : 'Hipertensi Perlu Perhatian',
+                  avatarBg: p['avatarBg'] as Color?,
+                  avatarColor: p['avatarColor'] as Color?,
+                ),
+              ),
+            );
+          },
+          child: Container(
+            padding: const EdgeInsets.all(14.0),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceContainerLowest,
+              borderRadius: BorderRadius.circular(16.0),
+              border: Border.all(
+                color: AppColors.borderSubtle,
+                width: 1.0,
+              ),
             ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Initials Avatar
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: p['avatarBg'] as Color? ?? AppColors.secondaryContainer,
-                      borderRadius: BorderRadius.circular(12.0),
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      name.split(' ').map((e) => e.isNotEmpty ? e[0] : '').take(2).join('').toUpperCase(),
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                        color: p['avatarColor'] as Color? ?? AppColors.primary,
-                      ),
+            child: Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: p['avatarBg'] as Color? ?? AppColors.secondaryContainer,
+                    borderRadius: BorderRadius.circular(12.0),
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    name.split(' ').map((e) => e.isNotEmpty ? e[0] : '').take(2).join('').toUpperCase(),
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      color: p['avatarColor'] as Color? ?? AppColors.primary,
                     ),
                   ),
-                  const SizedBox(width: 12.0),
-
-                  // Name & Details
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          name,
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimary,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 3.0),
-                        Row(
-                          children: [
-                            Text(
-                              '$age Tahun',
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                            const SizedBox(width: 6.0),
-                            Container(
-                              width: 3.0,
-                              height: 3.0,
-                              decoration: const BoxDecoration(
-                                color: AppColors.outlineVariant,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                            const SizedBox(width: 6.0),
-                            Text(
-                              checkDate,
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 11,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  // Blood Pressure large text
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
+                ),
+                const SizedBox(width: 12.0),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '$sys/$dia',
+                        name,
                         style: GoogleFonts.plusJakartaSans(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w800,
-                          color: _getBPColor(status),
-                          height: 1.0,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textPrimary,
                         ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      const SizedBox(height: 2.0),
+                      const SizedBox(height: 3.0),
                       Text(
-                        'mmHg',
+                        '$age th • $checkDate',
                         style: GoogleFonts.plusJakartaSans(
-                          fontSize: 10,
+                          fontSize: 11.5,
                           color: AppColors.textSecondary,
-                          fontWeight: FontWeight.w500,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 6.0),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 3.0),
+                        decoration: BoxDecoration(
+                          color: _getBPLightBg(status),
+                          borderRadius: BorderRadius.circular(6.0),
+                        ),
+                        child: Text(
+                          status,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: _getBPColor(status),
+                          ),
                         ),
                       ),
                     ],
                   ),
-                ],
-              ),
-              const SizedBox(height: 12.0),
-              const Divider(
-                height: 1.0,
-                thickness: 1.0,
-                color: AppColors.borderSubtle,
-              ),
-              const SizedBox(height: 10.0),
-
-              // Action buttons row
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  // Status Tag Pill (Solid, Clean)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 9.0, vertical: 4.0),
-                    decoration: BoxDecoration(
-                      color: _getBPLightBg(status),
-                      borderRadius: BorderRadius.circular(6.0),
-                    ),
-                    child: Text(
-                      status.toUpperCase(),
+                ),
+                const SizedBox(width: 10.0),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      '$sys/$dia',
                       style: GoogleFonts.plusJakartaSans(
-                        fontSize: 10,
+                        fontSize: 17,
                         fontWeight: FontWeight.w800,
                         color: _getBPColor(status),
-                        letterSpacing: 0.3,
+                        height: 1.0,
                       ),
                     ),
-                  ),
-
-                  // View detail action button
-                  _SpringButton(
-                    onTap: () {
-                      final address = p['address'] as String;
-                      final gender = p['gender'] as String;
-                      final bDate = p['birthDate'] as DateTime;
-                      final ageStr = p['age'] as String;
-
-                      final months = [
-                        'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-                        'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
-                      ];
-                      final birthDateStr = '${bDate.day} ${months[bDate.month - 1]} ${bDate.year}';
-
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => DetailPasienScreen(
-                            id: p['id'] as String?,
-                            name: name,
-                            age: ageStr,
-                            gender: gender,
-                            address: address,
-                            birthDate: birthDateStr,
-                            birthDateTime: bDate,
-                            healthStatus: status == 'Normal'
-                                ? 'Kesehatan Normal'
-                                : status == 'Pre-Hipertensi'
-                                    ? 'Pre-Hipertensi Terkontrol'
-                                    : 'Hipertensi Perlu Perhatian',
-                            avatarBg: p['avatarBg'] as Color?,
-                            avatarColor: p['avatarColor'] as Color?,
-                          ),
-                        ),
-                      );
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 5.0),
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceContainerLow,
-                        borderRadius: BorderRadius.circular(8.0),
-                        border: Border.all(
-                          color: AppColors.borderSubtle,
-                          width: 1.0,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            'Lihat Detail',
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.primary,
-                            ),
-                          ),
-                          const SizedBox(width: 4.0),
-                          const Icon(
-                            Icons.arrow_forward_ios_rounded,
-                            size: 9,
-                            color: AppColors.primary,
-                          ),
-                        ],
+                    const SizedBox(height: 2.0),
+                    Text(
+                      'mmHg',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 10.5,
+                        color: AppColors.textSecondary,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
-                  ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+                const SizedBox(width: 6.0),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  size: 18,
+                  color: AppColors.textTertiary,
+                ),
+              ],
+            ),
           ),
         );
       },

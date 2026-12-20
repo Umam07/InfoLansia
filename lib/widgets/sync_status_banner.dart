@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../theme.dart';
 import '../services/network_connectivity_service.dart';
@@ -18,17 +18,22 @@ class SyncStatusBanner extends StatelessWidget {
             return ValueListenableBuilder<int>(
               valueListenable: SyncService.instance.unsyncedCount,
               builder: (context, unsyncedCount, _) {
-                // 1. Kondisi Offline
+                Widget child;
+
                 if (!isOnline) {
-                  return Container(
+                  // 1. Offline: slim, non-technical status strip
+                  child = Container(
+                    key: const ValueKey('offline'),
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 16.0, vertical: 8.0),
+                      horizontal: 16.0,
+                      vertical: 6.0,
+                    ),
                     decoration: BoxDecoration(
-                      color: AppColors.statusWarning.withValues(alpha: 0.12),
+                      color: AppColors.statusWarning.withValues(alpha: 0.1),
                       border: Border(
                         bottom: BorderSide(
-                          color: AppColors.statusWarning.withValues(alpha: 0.3),
+                          color: AppColors.statusWarning.withValues(alpha: 0.25),
                           width: 1.0,
                         ),
                       ),
@@ -36,90 +41,68 @@ class SyncStatusBanner extends StatelessWidget {
                     child: Row(
                       children: [
                         const Icon(
-                          Icons.cloud_off_rounded,
-                          size: 16.0,
+                          Icons.wifi_off_rounded,
+                          size: 14.0,
                           color: AppColors.statusWarning,
                         ),
                         const SizedBox(width: 8.0),
                         Expanded(
                           child: Text(
-                            'Mode Offline — Data tersimpan aman di perangkat.',
+                            'Sedang offline • Data tersimpan di perangkat',
                             style: GoogleFonts.plusJakartaSans(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w600,
                               color: AppColors.textPrimary,
                             ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        if (unsyncedCount > 0)
+                        if (unsyncedCount > 0) ...[
+                          const SizedBox(width: 8.0),
                           Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 6.0, vertical: 2.0),
+                              horizontal: 7.0,
+                              vertical: 2.0,
+                            ),
                             decoration: BoxDecoration(
                               color: AppColors.statusWarning,
                               borderRadius: BorderRadius.circular(6.0),
                             ),
                             child: Text(
-                              '$unsyncedCount lokal',
+                              '$unsyncedCount menunggu',
                               style: GoogleFonts.plusJakartaSans(
                                 fontSize: 10.0,
-                                fontWeight: FontWeight.bold,
+                                fontWeight: FontWeight.w700,
                                 color: Colors.white,
                               ),
                             ),
                           ),
+                        ],
                       ],
                     ),
                   );
-                }
-
-                // 2. Kondisi Sedang Sinkronisasi
-                if (isSyncing) {
-                  return Container(
+                } else if (isSyncing) {
+                  // 2. Syncing/refreshing: subtle 2px progress line (no jargon, no layout jump)
+                  child = SizedBox(
+                    key: const ValueKey('syncing'),
                     width: double.infinity,
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 16.0, vertical: 8.0),
-                    decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.08),
-                      border: Border(
-                        bottom: BorderSide(
-                          color: AppColors.primary.withValues(alpha: 0.2),
-                          width: 1.0,
-                        ),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        const SizedBox(
-                          width: 14.0,
-                          height: 14.0,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.0,
-                            color: AppColors.primary,
-                          ),
-                        ),
-                        const SizedBox(width: 10.0),
-                        Expanded(
-                          child: Text(
-                            'Menyinkronkan data dengan server Supabase...',
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.primary,
-                            ),
-                          ),
-                        ),
-                      ],
+                    height: 2.0,
+                    child: LinearProgressIndicator(
+                      minHeight: 2.0,
+                      color: AppColors.primary,
+                      backgroundColor: AppColors.primary.withValues(alpha: 0.12),
                     ),
                   );
-                }
-
-                // 3. Kondisi Online tapi ada data lokal belum tersinkron
-                if (unsyncedCount > 0) {
-                  return Container(
+                } else if (unsyncedCount > 0) {
+                  // 3. Online with pending local records
+                  child = Container(
+                    key: const ValueKey('pending'),
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 16.0, vertical: 6.0),
+                      horizontal: 16.0,
+                      vertical: 6.0,
+                    ),
                     decoration: const BoxDecoration(
                       color: AppColors.surfaceContainerLow,
                       border: Border(
@@ -129,39 +112,43 @@ class SyncStatusBanner extends StatelessWidget {
                         ),
                       ),
                     ),
-
                     child: Row(
                       children: [
                         const Icon(
-                          Icons.sync_problem_rounded,
-                          size: 16.0,
+                          Icons.cloud_upload_outlined,
+                          size: 15.0,
                           color: AppColors.statusWarning,
                         ),
                         const SizedBox(width: 8.0),
                         Expanded(
                           child: Text(
-                            '$unsyncedCount catatan belum terunggah ke server.',
+                            '$unsyncedCount catatan belum terkirim',
                             style: GoogleFonts.plusJakartaSans(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w600,
                               color: AppColors.textPrimary,
                             ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
+                        const SizedBox(width: 8.0),
                         GestureDetector(
                           onTap: () => SyncService.instance.syncAll(),
                           child: Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 10.0, vertical: 4.0),
+                              horizontal: 10.0,
+                              vertical: 4.0,
+                            ),
                             decoration: BoxDecoration(
                               color: AppColors.primary,
-                              borderRadius: BorderRadius.circular(6.0),
+                              borderRadius: BorderRadius.circular(8.0),
                             ),
                             child: Text(
-                              'Sinkron',
+                              'Kirim',
                               style: GoogleFonts.plusJakartaSans(
                                 fontSize: 11.0,
-                                fontWeight: FontWeight.bold,
+                                fontWeight: FontWeight.w700,
                                 color: Colors.white,
                               ),
                             ),
@@ -170,10 +157,15 @@ class SyncStatusBanner extends StatelessWidget {
                       ],
                     ),
                   );
+                } else {
+                  child = const SizedBox.shrink(key: ValueKey('idle'));
                 }
 
-                // Jika online & semua data telah tersinkron: tidak menampilkan banner (clean UI)
-                return const SizedBox.shrink();
+                return AnimatedSize(
+                  duration: const Duration(milliseconds: 200),
+                  curve: Curves.easeOutCubic,
+                  child: child,
+                );
               },
             );
           },
