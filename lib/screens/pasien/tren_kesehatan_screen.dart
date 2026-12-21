@@ -403,7 +403,6 @@ class _TrenKesehatanScreenState extends State<TrenKesehatanScreen> {
                   // Actions (Squircle, Zero Glow)
                   Row(
                     children: [
-                      // Reset button
                       Expanded(
                         child: _SpringButton(
                           onTap: () {
@@ -413,10 +412,10 @@ class _TrenKesehatanScreenState extends State<TrenKesehatanScreen> {
                             });
                           },
                           child: Container(
-                            height: 48,
+                            height: 52,
                             decoration: BoxDecoration(
                               color: AppColors.surfaceContainerLow,
-                              borderRadius: BorderRadius.circular(14.0),
+                              borderRadius: BorderRadius.circular(16.0),
                               border: Border.all(
                                 color: AppColors.borderSubtle,
                                 width: 1.0,
@@ -426,7 +425,7 @@ class _TrenKesehatanScreenState extends State<TrenKesehatanScreen> {
                             child: Text(
                               'Semua Bulan',
                               style: GoogleFonts.plusJakartaSans(
-                                fontSize: 13,
+                                fontSize: 13.5,
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.onSurfaceVariant,
                               ),
@@ -435,31 +434,33 @@ class _TrenKesehatanScreenState extends State<TrenKesehatanScreen> {
                         ),
                       ),
                       const SizedBox(width: 12.0),
-                      // Apply button
                       Expanded(
                         flex: 2,
-                        child: _SpringButton(
-                          onTap: () {
-                            setState(() {
-                              _startMonthIndex = tempStart;
-                              _endMonthIndex = tempEnd;
-                              _applyFilter();
-                            });
-                            Navigator.pop(context);
-                          },
-                          child: Container(
-                            height: 48,
-                            decoration: BoxDecoration(
-                              color: AppColors.primary,
-                              borderRadius: BorderRadius.circular(14.0),
+                        child: SizedBox(
+                          height: 52,
+                          child: ElevatedButton(
+                            onPressed: () {
+                              setState(() {
+                                _startMonthIndex = tempStart;
+                                _endMonthIndex = tempEnd;
+                                _applyFilter();
+                              });
+                              Navigator.pop(context);
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.primary,
+                              foregroundColor: Colors.white,
+                              elevation: 0,
+                              shadowColor: Colors.transparent,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16.0),
+                              ),
                             ),
-                            alignment: Alignment.center,
                             child: Text(
                               'Terapkan Periode',
                               style: GoogleFonts.plusJakartaSans(
-                                fontSize: 14,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ),
@@ -488,42 +489,32 @@ class _TrenKesehatanScreenState extends State<TrenKesehatanScreen> {
           ? const Center(
               child: CircularProgressIndicator(
                 color: AppColors.primary,
+                strokeWidth: 2.5,
               ),
             )
           : _filteredData.isEmpty
               ? _buildEmptyState()
               : SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
+                  physics: const ClampingScrollPhysics(),
                   padding: EdgeInsets.only(
                     top: 16.0,
                     left: 20.0,
                     right: 20.0,
-                    bottom: 24.0 + MediaQuery.of(context).padding.bottom,
+                    bottom: 32.0 + MediaQuery.of(context).padding.bottom,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // Filter Indicator Row
+                      _buildPatientProfileCard(),
+                      const SizedBox(height: 12.0),
                       _buildFilterIndicatorRow(),
                       const SizedBox(height: 16.0),
-
-                      // Patient profile summary card
-                      _buildPatientProfileCard(),
-                      const SizedBox(height: 16.0),
-
-                      // Blood Pressure Trend Card
                       _buildBloodPressureCard(),
-                      const SizedBox(height: 16.0),
-
-                      // Blood Sugar & Cholesterol Card
+                      const SizedBox(height: 14.0),
                       _buildBloodSugarCholesterolCard(),
-                      const SizedBox(height: 16.0),
-
-                      // Uric Acid Card
+                      const SizedBox(height: 14.0),
                       _buildUricAcidCard(),
-                      const SizedBox(height: 16.0),
-
-                      // Weight Trend Card
+                      const SizedBox(height: 14.0),
                       _buildWeightTrendCard(),
                     ],
                   ),
@@ -532,128 +523,81 @@ class _TrenKesehatanScreenState extends State<TrenKesehatanScreen> {
   }
 
   Widget _buildEmptyState() {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 40.0, horizontal: 20.0),
-      margin: const EdgeInsets.all(24.0),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(20.0),
-        border: Border.all(
-          color: AppColors.borderSubtle,
-          width: 1.0,
-        ),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(16.0),
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(16.0),
-            ),
-            child: const Icon(
-              Icons.search_off_rounded,
-              color: AppColors.primary,
-              size: 36,
-            ),
-          ),
-          const SizedBox(height: 16.0),
-          Text(
-            'Tidak Ada Data Tren',
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: AppColors.onSurface,
-            ),
-          ),
-          const SizedBox(height: 6.0),
-          Text(
-            'Tidak ada catatan pemeriksaan ditemukan untuk pasien ini pada tahun 2026.',
-            textAlign: TextAlign.center,
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 13,
-              color: AppColors.textSecondary,
-              height: 1.4,
-            ),
-          ),
-          const SizedBox(height: 20.0),
-          _SpringButton(
-            onTap: () => Navigator.pop(context),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 12.0),
-              decoration: BoxDecoration(
-                color: AppColors.primary,
-                borderRadius: BorderRadius.circular(14.0),
-              ),
-              child: Text(
-                'Kembali',
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // Top App Bar with standard squircle back button
-  Widget _buildAppBar(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
-        border: Border(
-          bottom: BorderSide(
-            color: AppColors.borderSubtle,
-            width: 1.0,
-          ),
-        ),
-      ),
-      child: SafeArea(
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24.0),
         child: Container(
-          height: 64.0,
-          padding: const EdgeInsets.symmetric(horizontal: 16.0),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(vertical: 40.0, horizontal: 24.0),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceContainerLowest,
+            borderRadius: BorderRadius.circular(20.0),
+            border: Border.all(
+              color: AppColors.borderSubtle.withValues(alpha: 0.85),
+              width: 1.0,
+            ),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              _SpringButton(
-                onTap: () => Navigator.pop(context),
-                child: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(12.0),
-                    border: Border.all(
-                      color: AppColors.borderSubtle,
-                      width: 1.0,
-                    ),
-                  ),
-                  alignment: Alignment.center,
-                  child: const Icon(
-                    Icons.arrow_back_rounded,
-                    color: AppColors.onSurface,
-                    size: 20.0,
-                  ),
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(16.0),
+                ),
+                child: const Icon(
+                  Icons.show_chart_rounded,
+                  color: AppColors.primary,
+                  size: 28,
                 ),
               ),
+              const SizedBox(height: 16.0),
               Text(
-                'Tren Kesehatan',
+                'Belum Ada Data Tren',
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
+                  letterSpacing: -0.2,
+                ),
+              ),
+              const SizedBox(height: 6.0),
+              Text(
+                'Belum ada catatan pemeriksaan yang tersedia untuk pasien ini.',
                 textAlign: TextAlign.center,
                 style: GoogleFonts.plusJakartaSans(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.onSurface,
+                  fontSize: 13,
+                  color: AppColors.textSecondary,
+                  height: 1.45,
                 ),
-                overflow: TextOverflow.ellipsis,
-                maxLines: 1,
               ),
-              const SizedBox(width: 40.0), // Spacer for perfect centering
+              const SizedBox(height: 24.0),
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: ElevatedButton(
+                  onPressed: () => Navigator.pop(context),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shadowColor: Colors.transparent,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16.0),
+                    ),
+                  ),
+                  child: Text(
+                    'Kembali',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
             ],
           ),
         ),
@@ -661,28 +605,78 @@ class _TrenKesehatanScreenState extends State<TrenKesehatanScreen> {
     );
   }
 
-  // Filter Indicator Row (Clean Bento Filter Bar)
-  Widget _buildFilterIndicatorRow() {
+  Widget _buildAppBar(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 10.0),
       decoration: BoxDecoration(
         color: AppColors.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(16.0),
+        border: Border(
+          bottom: BorderSide(
+            color: AppColors.borderSubtle.withValues(alpha: 0.6),
+            width: 1.0,
+          ),
+        ),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Container(
+          height: 64.0,
+          padding: const EdgeInsets.symmetric(horizontal: 16.0),
+          child: Row(
+            children: [
+              IconButton(
+                onPressed: () => Navigator.pop(context),
+                icon: const Icon(
+                  Icons.arrow_back_rounded,
+                  color: AppColors.textPrimary,
+                  size: 22.0,
+                ),
+                tooltip: 'Kembali',
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+              ),
+              const SizedBox(width: 10.0),
+              Expanded(
+                child: Text(
+                  'Tren Kesehatan',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary,
+                    letterSpacing: -0.3,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 1,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFilterIndicatorRow() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(18.0),
         border: Border.all(
-          color: AppColors.borderSubtle,
+          color: AppColors.borderSubtle.withValues(alpha: 0.85),
           width: 1.0,
         ),
       ),
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(8.0),
+            width: 36,
+            height: 36,
             decoration: BoxDecoration(
               color: AppColors.primary.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(10.0),
+              borderRadius: BorderRadius.circular(11.0),
             ),
             child: const Icon(
-              Icons.calendar_month_rounded,
+              Icons.calendar_today_rounded,
               color: AppColors.primary,
               size: 16.0,
             ),
@@ -693,20 +687,21 @@ class _TrenKesehatanScreenState extends State<TrenKesehatanScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Rentang Analisis',
+                  'Periode Analisis',
                   style: GoogleFonts.plusJakartaSans(
                     fontSize: 11.0,
                     color: AppColors.textSecondary,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
-                const SizedBox(height: 2.0),
+                const SizedBox(height: 1.0),
                 Text(
                   _getPeriodDisplayString(),
                   style: GoogleFonts.plusJakartaSans(
-                    fontSize: 13.0,
+                    fontSize: 13.5,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.onSurface,
+                    color: AppColors.textPrimary,
+                    letterSpacing: -0.1,
                   ),
                   overflow: TextOverflow.ellipsis,
                   maxLines: 1,
@@ -720,16 +715,18 @@ class _TrenKesehatanScreenState extends State<TrenKesehatanScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 7.0),
               decoration: BoxDecoration(
-                color: AppColors.surfaceContainerLow,
+                color: AppColors.primary.withValues(alpha: 0.07),
                 borderRadius: BorderRadius.circular(10.0),
-                border: Border.all(
-                  color: AppColors.borderSubtle,
-                  width: 1.0,
-                ),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  const Icon(
+                    Icons.tune_rounded,
+                    color: AppColors.primary,
+                    size: 14.0,
+                  ),
+                  const SizedBox(width: 5.0),
                   Text(
                     'Ubah',
                     style: GoogleFonts.plusJakartaSans(
@@ -737,12 +734,6 @@ class _TrenKesehatanScreenState extends State<TrenKesehatanScreen> {
                       fontWeight: FontWeight.w700,
                       color: AppColors.primary,
                     ),
-                  ),
-                  const SizedBox(width: 3.0),
-                  const Icon(
-                    Icons.tune_rounded,
-                    color: AppColors.primary,
-                    size: 14.0,
                   ),
                 ],
               ),
@@ -753,39 +744,36 @@ class _TrenKesehatanScreenState extends State<TrenKesehatanScreen> {
     );
   }
 
-  // Patient Profile Summary Card (Clean Bento Card, Zero Glow)
   Widget _buildPatientProfileCard() {
+    final bool isMale = widget.gender == 'Laki-laki';
+    final Color accentColor = isMale ? AppColors.tertiary : AppColors.primary;
+
     return Container(
-      padding: const EdgeInsets.all(16.0),
+      padding: const EdgeInsets.symmetric(horizontal: 18.0, vertical: 16.0),
       decoration: BoxDecoration(
         color: AppColors.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(18.0),
+        borderRadius: BorderRadius.circular(20.0),
         border: Border.all(
-          color: AppColors.borderSubtle,
+          color: AppColors.borderSubtle.withValues(alpha: 0.85),
           width: 1.0,
         ),
       ),
       child: Row(
         children: [
-          // Squircle Avatar
           Container(
             width: 50,
             height: 50,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14.0),
-              color: widget.gender == 'Laki-laki' 
-                  ? AppColors.primary.withValues(alpha: 0.08) 
-                  : AppColors.secondaryContainer.withValues(alpha: 0.5),
+              borderRadius: BorderRadius.circular(15.0),
+              color: accentColor.withValues(alpha: 0.09),
               border: Border.all(
-                color: AppColors.borderSubtle,
+                color: accentColor.withValues(alpha: 0.16),
                 width: 1.0,
               ),
             ),
             child: _buildInitialsAvatar(),
           ),
           const SizedBox(width: 14.0),
-
-          // Details
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -793,93 +781,40 @@ class _TrenKesehatanScreenState extends State<TrenKesehatanScreen> {
                 Text(
                   widget.name,
                   style: GoogleFonts.plusJakartaSans(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.onSurface,
+                    fontSize: 16.5,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary,
+                    letterSpacing: -0.3,
                   ),
                   overflow: TextOverflow.ellipsis,
                   maxLines: 1,
                 ),
-                const SizedBox(height: 6.0),
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 3.0),
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceContainerLow,
-                        borderRadius: BorderRadius.circular(6.0),
-                        border: Border.all(
-                          color: AppColors.borderSubtle,
-                          width: 0.8,
-                        ),
-                      ),
-                      child: Text(
-                        '${widget.age} Thn',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 6.0),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 3.0),
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceContainerLow,
-                        borderRadius: BorderRadius.circular(6.0),
-                        border: Border.all(
-                          color: AppColors.borderSubtle,
-                          width: 0.8,
-                        ),
-                      ),
-                      child: Text(
-                        widget.gender,
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  ],
+                const SizedBox(height: 3.0),
+                Text(
+                  '${widget.age} Tahun • ${widget.gender}',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 13,
+                    color: AppColors.textSecondary,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ],
             ),
           ),
-
-          // Status Badge
+          const SizedBox(width: 10.0),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 6.0),
+            padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 5.0),
             decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(8.0),
-              border: Border.all(
-                color: AppColors.primary.withValues(alpha: 0.2),
-                width: 0.8,
-              ),
+              color: AppColors.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(10.0),
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 6,
-                  height: 6,
-                  decoration: const BoxDecoration(
-                    color: AppColors.primary,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: 6.0),
-                Text(
-                  'Terkontrol',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.primary,
-                  ),
-                ),
-              ],
+            child: Text(
+              '${_filteredData.length} bln',
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: AppColors.onSurfaceVariant,
+              ),
             ),
           ),
         ],
@@ -889,17 +824,24 @@ class _TrenKesehatanScreenState extends State<TrenKesehatanScreen> {
 
   Widget _buildInitialsAvatar() {
     final initials = widget.name.isNotEmpty
-        ? widget.name.split(' ').map((e) => e[0]).take(2).join('').toUpperCase()
+        ? widget.name
+            .split(' ')
+            .where((e) => e.isNotEmpty)
+            .map((e) => e[0])
+            .take(2)
+            .join('')
+            .toUpperCase()
         : 'P';
     return Center(
       child: Text(
         initials,
         style: GoogleFonts.plusJakartaSans(
-          fontSize: 18,
-          fontWeight: FontWeight.bold,
-          color: widget.gender == 'Laki-laki' 
-              ? AppColors.tertiary 
+          fontSize: 17,
+          fontWeight: FontWeight.w800,
+          color: widget.gender == 'Laki-laki'
+              ? AppColors.tertiary
               : AppColors.primary,
+          letterSpacing: 0.2,
         ),
       ),
     );
@@ -932,30 +874,30 @@ class _TrenKesehatanScreenState extends State<TrenKesehatanScreen> {
     }
 
     return Container(
-      padding: const EdgeInsets.all(18.0),
+      padding: const EdgeInsets.all(20.0),
       decoration: BoxDecoration(
         color: AppColors.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(20.0),
         border: Border.all(
-          color: AppColors.borderSubtle,
+          color: AppColors.borderSubtle.withValues(alpha: 0.85),
           width: 1.0,
         ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Card Header with Legend
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(8.0),
+                    width: 36,
+                    height: 36,
                     decoration: BoxDecoration(
                       color: AppColors.primary.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(10.0),
+                      borderRadius: BorderRadius.circular(11.0),
                     ),
                     child: const Icon(
                       Icons.favorite_rounded,
@@ -963,23 +905,24 @@ class _TrenKesehatanScreenState extends State<TrenKesehatanScreen> {
                       size: 18.0,
                     ),
                   ),
-                  const SizedBox(width: 10.0),
+                  const SizedBox(width: 12.0),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         'Tekanan Darah',
                         style: GoogleFonts.plusJakartaSans(
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.onSurface,
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textPrimary,
+                          letterSpacing: -0.2,
                         ),
                       ),
-                      const SizedBox(height: 2.0),
+                      const SizedBox(height: 1.0),
                       Text(
-                        'Satuan: mmHg',
+                        'Satuan mmHg',
                         style: GoogleFonts.plusJakartaSans(
-                          fontSize: 11,
+                          fontSize: 11.5,
                           color: AppColors.textSecondary,
                         ),
                       ),
@@ -987,60 +930,16 @@ class _TrenKesehatanScreenState extends State<TrenKesehatanScreen> {
                   ),
                 ],
               ),
-              // Legend
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
+              Row(
                 children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: const BoxDecoration(
-                          color: AppColors.tertiary,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 5.0),
-                      Text(
-                        'Sistolik',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4.0),
-                  Row(
-                    children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: const BoxDecoration(
-                          color: AppColors.primary,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 5.0),
-                      Text(
-                        'Diastolik',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
+                  _buildLegendItem(AppColors.tertiary, 'Sistolik'),
+                  const SizedBox(width: 10.0),
+                  _buildLegendItem(AppColors.primary, 'Diastolik'),
                 ],
               ),
             ],
           ),
           const SizedBox(height: 20.0),
-
-          // Custom Curves Chart Graphic (Zero Gradient, Clean Strokes)
           SizedBox(
             height: 160,
             child: TweenAnimationBuilder<double>(
@@ -1062,84 +961,130 @@ class _TrenKesehatanScreenState extends State<TrenKesehatanScreen> {
               },
             ),
           ),
-          const SizedBox(height: 18.0),
-
-          // Bottom Stats Boxes (2 Columns)
-          Row(
-            children: [
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 12.0, horizontal: 10.0),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(14.0),
-                    border: Border.all(
-                      color: AppColors.borderSubtle,
-                      width: 1.0,
-                    ),
-                  ),
+          const SizedBox(height: 16.0),
+          Divider(
+            color: AppColors.borderSubtle.withValues(alpha: 0.7),
+            height: 1.0,
+          ),
+          const SizedBox(height: 14.0),
+          IntrinsicHeight(
+            child: Row(
+              children: [
+                Expanded(
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         'Rata-rata Sistolik',
                         style: GoogleFonts.plusJakartaSans(
-                          fontSize: 11,
+                          fontSize: 11.5,
                           color: AppColors.textSecondary,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
-                      const SizedBox(height: 4.0),
-                      Text(
-                        avgSys,
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.onSurface,
-                        ),
+                      const SizedBox(height: 2.0),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          Text(
+                            avgSys,
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.textPrimary,
+                              letterSpacing: -0.4,
+                            ),
+                          ),
+                          const SizedBox(width: 4.0),
+                          Text(
+                            'mmHg',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                              color: AppColors.textTertiary,
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
                 ),
-              ),
-              const SizedBox(width: 10.0),
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 12.0, horizontal: 10.0),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(14.0),
-                    border: Border.all(
-                      color: AppColors.borderSubtle,
-                      width: 1.0,
-                    ),
-                  ),
+                VerticalDivider(
+                  color: AppColors.borderSubtle.withValues(alpha: 0.8),
+                  width: 24.0,
+                  thickness: 1.0,
+                ),
+                Expanded(
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         'Rata-rata Diastolik',
                         style: GoogleFonts.plusJakartaSans(
-                          fontSize: 11,
+                          fontSize: 11.5,
                           color: AppColors.textSecondary,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
-                      const SizedBox(height: 4.0),
-                      Text(
-                        avgDia,
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.onSurface,
-                        ),
+                      const SizedBox(height: 2.0),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          Text(
+                            avgDia,
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.textPrimary,
+                              letterSpacing: -0.4,
+                            ),
+                          ),
+                          const SizedBox(width: 4.0),
+                          Text(
+                            'mmHg',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                              color: AppColors.textTertiary,
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildLegendItem(Color color, String label) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 7,
+          height: 7,
+          decoration: BoxDecoration(
+            color: color,
+            shape: BoxShape.circle,
+          ),
+        ),
+        const SizedBox(width: 5.0),
+        Text(
+          label,
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            color: AppColors.textSecondary,
+          ),
+        ),
+      ],
     );
   }
 
@@ -1151,30 +1096,31 @@ class _TrenKesehatanScreenState extends State<TrenKesehatanScreen> {
     final cholPercentage = (latestRecord.cholesterol / 300.0).clamp(0.0, 1.0);
 
     final sugarStatus = latestRecord.bloodSugar < 140 ? 'Stabil' : 'Tinggi';
+    final sugarColor = latestRecord.bloodSugar < 140 ? AppColors.primary : AppColors.statusWarning;
     final cholStatus = latestRecord.cholesterol < 200 ? 'Normal' : 'Waspada';
     final cholColor = latestRecord.cholesterol < 200 ? AppColors.primary : AppColors.statusWarning;
 
     return Container(
-      padding: const EdgeInsets.all(18.0),
+      padding: const EdgeInsets.all(20.0),
       decoration: BoxDecoration(
         color: AppColors.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(20.0),
         border: Border.all(
-          color: AppColors.borderSubtle,
+          color: AppColors.borderSubtle.withValues(alpha: 0.85),
           width: 1.0,
         ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Header
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(8.0),
+                width: 36,
+                height: 36,
                 decoration: BoxDecoration(
                   color: AppColors.primary.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(10.0),
+                  borderRadius: BorderRadius.circular(11.0),
                 ),
                 child: const Icon(
                   Icons.bloodtype_outlined,
@@ -1182,7 +1128,7 @@ class _TrenKesehatanScreenState extends State<TrenKesehatanScreen> {
                   size: 18.0,
                 ),
               ),
-              const SizedBox(width: 10.0),
+              const SizedBox(width: 12.0),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1190,16 +1136,17 @@ class _TrenKesehatanScreenState extends State<TrenKesehatanScreen> {
                     Text(
                       'Gula Darah & Kolesterol',
                       style: GoogleFonts.plusJakartaSans(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.onSurface,
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textPrimary,
+                        letterSpacing: -0.2,
                       ),
                     ),
-                    const SizedBox(height: 2.0),
+                    const SizedBox(height: 1.0),
                     Text(
-                      'Pemeriksaan Terakhir: ${latestRecord.updateDate}',
+                      'Pemeriksaan terakhir ${latestRecord.updateDate}',
                       style: GoogleFonts.plusJakartaSans(
-                        fontSize: 11,
+                        fontSize: 11.5,
                         color: AppColors.textSecondary,
                       ),
                     ),
@@ -1208,184 +1155,123 @@ class _TrenKesehatanScreenState extends State<TrenKesehatanScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 22.0),
-
-          // Blood Sugar Horizontal Bar
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Gula Darah Sewaktu',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.onSurfaceVariant,
-                    ),
-                  ),
-                  Text(
-                    '${latestRecord.bloodSugar.toStringAsFixed(0)} mg/dL',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.primary,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8.0),
-              // Animated progress bar (flat solid fill, zero glow)
-              TweenAnimationBuilder<double>(
-                key: ValueKey(sugarPercentage),
-                tween: Tween<double>(begin: 0.0, end: sugarPercentage),
-                duration: const Duration(milliseconds: 500),
-                curve: Curves.easeOut,
-                builder: (context, val, child) {
-                  return Container(
-                    height: 7,
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceContainerLow,
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(
-                        color: AppColors.borderSubtle,
-                        width: 0.8,
-                      ),
-                    ),
-                    alignment: Alignment.centerLeft,
-                    child: FractionallySizedBox(
-                      widthFactor: val,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: AppColors.primary,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(height: 6.0),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 2.0),
-                    decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(4.0),
-                    ),
-                    child: Text(
-                      sugarStatus,
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                  ),
-                  Text(
-                    'Nilai Normal: < 140 mg/dL',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 10,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ],
+          const SizedBox(height: 20.0),
+          _buildMetricProgressRow(
+            label: 'Gula Darah Sewaktu',
+            valueText: '${latestRecord.bloodSugar.toStringAsFixed(0)} mg/dL',
+            statusText: sugarStatus,
+            normalRangeText: 'Normal < 140 mg/dL',
+            percentage: sugarPercentage,
+            color: sugarColor,
           ),
-          const SizedBox(height: 18.0),
-
-          // Cholesterol Horizontal Bar
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Kolesterol Total',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.onSurfaceVariant,
-                    ),
-                  ),
-                  Text(
-                    '${latestRecord.cholesterol.toStringAsFixed(0)} mg/dL',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: cholColor,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8.0),
-              // Animated progress bar
-              TweenAnimationBuilder<double>(
-                key: ValueKey(cholPercentage),
-                tween: Tween<double>(begin: 0.0, end: cholPercentage),
-                duration: const Duration(milliseconds: 500),
-                curve: Curves.easeOut,
-                builder: (context, val, child) {
-                  return Container(
-                    height: 7,
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceContainerLow,
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(
-                        color: AppColors.borderSubtle,
-                        width: 0.8,
-                      ),
-                    ),
-                    alignment: Alignment.centerLeft,
-                    child: FractionallySizedBox(
-                      widthFactor: val,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: cholColor,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(height: 6.0),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 2.0),
-                    decoration: BoxDecoration(
-                      color: cholColor.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(4.0),
-                    ),
-                    child: Text(
-                      cholStatus,
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                        color: cholColor,
-                      ),
-                    ),
-                  ),
-                  Text(
-                    'Nilai Normal: < 200 mg/dL',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 10,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ],
+          const SizedBox(height: 16.0),
+          Divider(
+            color: AppColors.borderSubtle.withValues(alpha: 0.7),
+            height: 1.0,
+          ),
+          const SizedBox(height: 16.0),
+          _buildMetricProgressRow(
+            label: 'Kolesterol Total',
+            valueText: '${latestRecord.cholesterol.toStringAsFixed(0)} mg/dL',
+            statusText: cholStatus,
+            normalRangeText: 'Normal < 200 mg/dL',
+            percentage: cholPercentage,
+            color: cholColor,
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildMetricProgressRow({
+    required String label,
+    required String valueText,
+    required String statusText,
+    required String normalRangeText,
+    required double percentage,
+    required Color color,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              label,
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: AppColors.onSurfaceVariant,
+              ),
+            ),
+            Text(
+              valueText,
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 14.5,
+                fontWeight: FontWeight.w800,
+                color: color,
+                letterSpacing: -0.2,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 9.0),
+        TweenAnimationBuilder<double>(
+          key: ValueKey('$label-$percentage'),
+          tween: Tween<double>(begin: 0.0, end: percentage),
+          duration: const Duration(milliseconds: 500),
+          curve: Curves.easeOut,
+          builder: (context, val, child) {
+            return Container(
+              height: 6,
+              decoration: BoxDecoration(
+                color: AppColors.surfaceContainer,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              alignment: Alignment.centerLeft,
+              child: FractionallySizedBox(
+                widthFactor: val,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: color,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+        const SizedBox(height: 7.0),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7.0, vertical: 2.0),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.09),
+                borderRadius: BorderRadius.circular(5.0),
+              ),
+              child: Text(
+                statusText,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
+                  color: color,
+                ),
+              ),
+            ),
+            Text(
+              normalRangeText,
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 10.5,
+                color: AppColors.textTertiary,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 
@@ -1409,29 +1295,29 @@ class _TrenKesehatanScreenState extends State<TrenKesehatanScreen> {
     }
 
     return Container(
-      padding: const EdgeInsets.all(18.0),
+      padding: const EdgeInsets.all(20.0),
       decoration: BoxDecoration(
         color: AppColors.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(20.0),
         border: Border.all(
-          color: AppColors.borderSubtle,
+          color: AppColors.borderSubtle.withValues(alpha: 0.85),
           width: 1.0,
         ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Header
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(8.0),
+                    width: 36,
+                    height: 36,
                     decoration: BoxDecoration(
                       color: AppColors.primary.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(10.0),
+                      borderRadius: BorderRadius.circular(11.0),
                     ),
                     child: const Icon(
                       Icons.science_outlined,
@@ -1439,23 +1325,24 @@ class _TrenKesehatanScreenState extends State<TrenKesehatanScreen> {
                       size: 18.0,
                     ),
                   ),
-                  const SizedBox(width: 10.0),
+                  const SizedBox(width: 12.0),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         'Tren Asam Urat',
                         style: GoogleFonts.plusJakartaSans(
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.onSurface,
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textPrimary,
+                          letterSpacing: -0.2,
                         ),
                       ),
-                      const SizedBox(height: 2.0),
+                      const SizedBox(height: 1.0),
                       Text(
-                        'Satuan: mg/dL',
+                        'Satuan mg/dL',
                         style: GoogleFonts.plusJakartaSans(
-                          fontSize: 11,
+                          fontSize: 11.5,
                           color: AppColors.textSecondary,
                         ),
                       ),
@@ -1463,32 +1350,10 @@ class _TrenKesehatanScreenState extends State<TrenKesehatanScreen> {
                   ),
                 ],
               ),
-              Row(
-                children: [
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: const BoxDecoration(
-                      color: AppColors.primary,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  const SizedBox(width: 5.0),
-                  Text(
-                    'Asam Urat',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
+              _buildLegendItem(AppColors.primary, 'Asam Urat'),
             ],
           ),
           const SizedBox(height: 20.0),
-
-          // Custom Uric Acid Graph Painter (Zero Gradient)
           SizedBox(
             height: 160,
             child: TweenAnimationBuilder<double>(
@@ -1509,40 +1374,48 @@ class _TrenKesehatanScreenState extends State<TrenKesehatanScreen> {
               },
             ),
           ),
-          const SizedBox(height: 18.0),
-
-          // Average Box
-          Container(
-            padding: const EdgeInsets.symmetric(vertical: 12.0),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceContainerLow,
-              borderRadius: BorderRadius.circular(14.0),
-              border: Border.all(
-                color: AppColors.borderSubtle,
-                width: 1.0,
+          const SizedBox(height: 16.0),
+          Divider(
+            color: AppColors.borderSubtle.withValues(alpha: 0.7),
+            height: 1.0,
+          ),
+          const SizedBox(height: 14.0),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Rata-rata Asam Urat',
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 12.5,
+                  color: AppColors.textSecondary,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
-            ),
-            child: Column(
-              children: [
-                Text(
-                  'Rata-rata Asam Urat',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 11,
-                    color: AppColors.textSecondary,
-                    fontWeight: FontWeight.w600,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Text(
+                    avgUric,
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textPrimary,
+                      letterSpacing: -0.3,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 4.0),
-                Text(
-                  '$avgUric mg/dL',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.onSurface,
+                  const SizedBox(width: 4.0),
+                  Text(
+                    'mg/dL',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.textTertiary,
+                    ),
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
+            ],
           ),
         ],
       ),
@@ -1569,29 +1442,29 @@ class _TrenKesehatanScreenState extends State<TrenKesehatanScreen> {
     }
 
     return Container(
-      padding: const EdgeInsets.all(18.0),
+      padding: const EdgeInsets.all(20.0),
       decoration: BoxDecoration(
         color: AppColors.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(20.0),
         border: Border.all(
-          color: AppColors.borderSubtle,
+          color: AppColors.borderSubtle.withValues(alpha: 0.85),
           width: 1.0,
         ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Title Row
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(8.0),
+                    width: 36,
+                    height: 36,
                     decoration: BoxDecoration(
                       color: AppColors.primary.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(10.0),
+                      borderRadius: BorderRadius.circular(11.0),
                     ),
                     child: const Icon(
                       Icons.monitor_weight_outlined,
@@ -1599,23 +1472,24 @@ class _TrenKesehatanScreenState extends State<TrenKesehatanScreen> {
                       size: 18.0,
                     ),
                   ),
-                  const SizedBox(width: 10.0),
+                  const SizedBox(width: 12.0),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         'Tren Berat Badan',
                         style: GoogleFonts.plusJakartaSans(
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.onSurface,
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textPrimary,
+                          letterSpacing: -0.2,
                         ),
                       ),
-                      const SizedBox(height: 2.0),
+                      const SizedBox(height: 1.0),
                       Text(
-                        'Satuan: kg',
+                        'Satuan kg',
                         style: GoogleFonts.plusJakartaSans(
-                          fontSize: 11,
+                          fontSize: 11.5,
                           color: AppColors.textSecondary,
                         ),
                       ),
@@ -1623,35 +1497,29 @@ class _TrenKesehatanScreenState extends State<TrenKesehatanScreen> {
                   ),
                 ],
               ),
-              // Change badge
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
+                padding: const EdgeInsets.symmetric(horizontal: 9.0, vertical: 5.0),
                 decoration: BoxDecoration(
-                  color: isDown
-                      ? AppColors.primaryContainer.withValues(alpha: 0.1)
-                      : AppColors.statusWarning.withValues(alpha: 0.1),
+                  color: (isDown ? AppColors.primary : AppColors.statusWarning)
+                      .withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(8.0),
-                  border: Border.all(
-                    color: isDown
-                        ? AppColors.primary.withValues(alpha: 0.2)
-                        : AppColors.statusWarning.withValues(alpha: 0.2),
-                    width: 0.8,
-                  ),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
                       isDown ? Icons.trending_down_rounded : Icons.trending_up_rounded,
-                      size: 14,
+                      size: 13.5,
                       color: isDown ? AppColors.primary : AppColors.statusWarning,
                     ),
                     const SizedBox(width: 4.0),
                     Text(
-                      _filteredData.length < 2 ? 'Catatan Awal' : '${changeVal >= 0 ? "+" : ""}${changeVal.toStringAsFixed(1)} kg',
+                      _filteredData.length < 2
+                          ? 'Awal'
+                          : '${changeVal >= 0 ? "+" : ""}${changeVal.toStringAsFixed(1)} kg',
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 11,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w700,
                         color: isDown ? AppColors.primary : AppColors.statusWarning,
                       ),
                     ),
@@ -1660,9 +1528,7 @@ class _TrenKesehatanScreenState extends State<TrenKesehatanScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 24.0),
-
-          // Vertical Bars Layout
+          const SizedBox(height: 22.0),
           SizedBox(
             height: 120,
             child: Row(
@@ -1683,8 +1549,8 @@ class _TrenKesehatanScreenState extends State<TrenKesehatanScreen> {
                           child: TweenAnimationBuilder<double>(
                             key: ValueKey(_filteredData),
                             tween: Tween<double>(begin: 0.0, end: percentHeight),
-                            duration: const Duration(milliseconds: 650),
-                            curve: Curves.easeOutBack,
+                            duration: const Duration(milliseconds: 600),
+                            curve: Curves.easeOutCubic,
                             builder: (context, scale, child) {
                               return Column(
                                 mainAxisAlignment: MainAxisAlignment.end,
@@ -1693,17 +1559,21 @@ class _TrenKesehatanScreenState extends State<TrenKesehatanScreen> {
                                     item.weight.toStringAsFixed(1),
                                     style: GoogleFonts.plusJakartaSans(
                                       fontSize: 10,
-                                      fontWeight: FontWeight.bold,
-                                      color: isLast ? AppColors.primary : AppColors.onSurfaceVariant,
+                                      fontWeight: isLast ? FontWeight.w800 : FontWeight.w600,
+                                      color: isLast ? AppColors.primary : AppColors.textSecondary,
                                     ),
                                   ),
-                                  const SizedBox(height: 4.0),
+                                  const SizedBox(height: 5.0),
                                   Container(
-                                    height: 65 * scale,
-                                    width: 22,
+                                    height: 68 * scale,
+                                    width: 18,
                                     decoration: BoxDecoration(
-                                      color: isLast ? AppColors.primary : AppColors.primaryFixed,
-                                      borderRadius: const BorderRadius.vertical(top: Radius.circular(6.0)),
+                                      color: isLast
+                                          ? AppColors.primary
+                                          : AppColors.primary.withValues(alpha: 0.18),
+                                      borderRadius: const BorderRadius.vertical(
+                                        top: Radius.circular(5.0),
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -1712,13 +1582,17 @@ class _TrenKesehatanScreenState extends State<TrenKesehatanScreen> {
                           ),
                         ),
                       ),
+                      Container(
+                        height: 1.0,
+                        color: AppColors.borderSubtle.withValues(alpha: 0.6),
+                      ),
                       const SizedBox(height: 8.0),
                       Text(
                         item.monthName.substring(0, 3),
                         style: GoogleFonts.plusJakartaSans(
-                          fontSize: 11,
-                          color: AppColors.textSecondary,
-                          fontWeight: FontWeight.w600,
+                          fontSize: 10.5,
+                          color: isLast ? AppColors.textPrimary : AppColors.textSecondary,
+                          fontWeight: isLast ? FontWeight.w700 : FontWeight.w500,
                         ),
                       ),
                     ],
@@ -1727,31 +1601,46 @@ class _TrenKesehatanScreenState extends State<TrenKesehatanScreen> {
               }),
             ),
           ),
-          const SizedBox(height: 18.0),
-
-          // Divider
-          const Divider(color: AppColors.borderSubtle, height: 1.0),
+          const SizedBox(height: 16.0),
+          Divider(
+            color: AppColors.borderSubtle.withValues(alpha: 0.7),
+            height: 1.0,
+          ),
           const SizedBox(height: 14.0),
-
-          // Weight Stats Row
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
                 'Berat Terakhir Tercatat',
                 style: GoogleFonts.plusJakartaSans(
-                  fontSize: 12,
+                  fontSize: 12.5,
                   color: AppColors.textSecondary,
                   fontWeight: FontWeight.w500,
                 ),
               ),
-              Text(
-                '${latestWeight.toStringAsFixed(1)} kg',
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 15,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.onSurface,
-                ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Text(
+                    latestWeight.toStringAsFixed(1),
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textPrimary,
+                      letterSpacing: -0.3,
+                    ),
+                  ),
+                  const SizedBox(width: 4.0),
+                  Text(
+                    'kg',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.textTertiary,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -1848,8 +1737,8 @@ class CurveChartPainter extends CustomPainter {
 
     // Draw Grid Lines and Y Axis Labels
     final gridPaint = Paint()
-      ..color = AppColors.borderSubtle.withValues(alpha: 0.8)
-      ..strokeWidth = 1.0
+      ..color = AppColors.borderSubtle.withValues(alpha: 0.55)
+      ..strokeWidth = 0.8
       ..style = PaintingStyle.stroke;
 
     const int gridCount = 4;
@@ -1866,13 +1755,17 @@ class CurveChartPainter extends CustomPainter {
       );
 
       // Draw Y-axis label text on the left
+      final bool isLargeScale = maxY > 20;
+      final String formattedTick = isLargeScale
+          ? value.toStringAsFixed(0)
+          : value.toStringAsFixed(value % 1 == 0 ? 0 : 1);
       final yLabelPainter = TextPainter(
         text: TextSpan(
-          text: value.toStringAsFixed(value % 1 == 0 ? 0 : 1),
+          text: formattedTick,
           style: GoogleFonts.plusJakartaSans(
-            color: AppColors.textSecondary,
-            fontSize: 9,
-            fontWeight: FontWeight.w600,
+            color: AppColors.textTertiary,
+            fontSize: 9.5,
+            fontWeight: FontWeight.w500,
           ),
         ),
         textDirection: TextDirection.ltr,
@@ -1880,7 +1773,7 @@ class CurveChartPainter extends CustomPainter {
       yLabelPainter.layout();
       yLabelPainter.paint(
         canvas,
-        Offset(leftPadding - yLabelPainter.width - 6, y - yLabelPainter.height / 2),
+        Offset(leftPadding - yLabelPainter.width - 8, y - yLabelPainter.height / 2),
       );
     }
 
@@ -1932,7 +1825,7 @@ class CurveChartPainter extends CustomPainter {
         fillPath.close();
 
         final fillPaint = Paint()
-          ..color = color.withValues(alpha: 0.04)
+          ..color = color.withValues(alpha: 0.05)
           ..style = PaintingStyle.fill;
 
         canvas.drawPath(fillPath, fillPaint);
@@ -1940,7 +1833,7 @@ class CurveChartPainter extends CustomPainter {
         // Draw Main Stroke Path
         final strokePaint = Paint()
           ..color = color
-          ..strokeWidth = 2.5
+          ..strokeWidth = 2.2
           ..style = PaintingStyle.stroke
           ..strokeCap = StrokeCap.round;
 
@@ -1960,8 +1853,8 @@ class CurveChartPainter extends CustomPainter {
         final pt = coords[i];
         final val = originalData[i];
 
-        canvas.drawCircle(pt, 4.5, dotOuterPaint);
-        canvas.drawCircle(pt, 2.0, dotInnerPaint);
+        canvas.drawCircle(pt, 4.0, dotOuterPaint);
+        canvas.drawCircle(pt, 1.8, dotInnerPaint);
 
         // Draw value label text
         final textPainter = TextPainter(
