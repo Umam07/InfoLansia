@@ -52,13 +52,9 @@ class _LayananScreenState extends State<LayananScreen> with TickerProviderStateM
   double _warningPct = 0.0;
   double _dangerPct = 0.0;
   int _totalTensi = 0;
-  int _tensiRate = 0;
   int _totalKolesterol = 0;
-  int _kolesterolRate = 0;
   int _totalGula = 0;
-  int _gulaRate = 0;
   int _totalAsamUrat = 0;
-  int _asamUratRate = 0;
 
   @override
   void initState() {
@@ -187,10 +183,6 @@ class _LayananScreenState extends State<LayananScreen> with TickerProviderStateM
       final dangerPct = totalScreened > 0 ? dangerCount / totalScreened : 0.0;
 
       final coveragePct = totalPatients > 0 ? (totalScreened / totalPatients * 100).clamp(0, 100).round() : 0;
-      final tensiRate = totalPatients > 0 ? (totalTensi / totalPatients * 100).clamp(0, 100).round() : 0;
-      final kolesterolRate = totalPatients > 0 ? (totalKolesterol / totalPatients * 100).clamp(0, 100).round() : 0;
-      final gulaRate = totalPatients > 0 ? (totalGula / totalPatients * 100).clamp(0, 100).round() : 0;
-      final asamUratRate = totalPatients > 0 ? (totalAsamUrat / totalPatients * 100).clamp(0, 100).round() : 0;
 
       if (mounted) {
         setState(() {
@@ -205,13 +197,9 @@ class _LayananScreenState extends State<LayananScreen> with TickerProviderStateM
           _warningPct = warningPct;
           _dangerPct = dangerPct;
           _totalTensi = totalTensi;
-          _tensiRate = tensiRate;
           _totalKolesterol = totalKolesterol;
-          _kolesterolRate = kolesterolRate;
           _totalGula = totalGula;
-          _gulaRate = gulaRate;
           _totalAsamUrat = totalAsamUrat;
-          _asamUratRate = asamUratRate;
           _isLoading = false;
         });
 
@@ -1143,8 +1131,11 @@ class _LayananScreenState extends State<LayananScreen> with TickerProviderStateM
     );
   }
 
-  // 5. Rincian Per Layanan (Clean Minimalist Service Cards)
+  // 5. Rincian Per Layanan (Grouped Minimalist Card)
   Widget _buildServicesSection() {
+    final initialMonth = _monthMap[_selectedMonth] ?? DateTime.now().month;
+    final initialYear = int.tryParse(_selectedYear) ?? DateTime.now().year;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1191,204 +1182,202 @@ class _LayananScreenState extends State<LayananScreen> with TickerProviderStateM
         ),
         const SizedBox(height: 14.0),
 
-        // Service 1: Pemeriksaan Tekanan Darah
-        _buildServiceCard(
-          title: 'Tekanan Darah (Tensi)',
-          icon: Icons.monitor_heart_outlined,
-          iconBg: AppColors.secondaryContainer,
-          iconColor: AppColors.primary,
-          totalDone: '$_totalTensi',
-          ratePct: _tensiRate,
-          statusLabel: _tensiRate >= 70 ? 'Aktif' : 'Perlu Dorongan',
-          statusColor: _tensiRate >= 70 ? AppColors.primary : AppColors.statusWarning,
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => const LayananTensiScreen(),
-              ),
-            );
-          },
-        ),
-        const SizedBox(height: 10.0),
-
-        // Service 2: Pemeriksaan Kolesterol
-        _buildServiceCard(
-          title: 'Kolesterol Total',
-          icon: Icons.water_drop_outlined,
-          iconBg: const Color(0xFFFFF3E0),
-          iconColor: const Color(0xFFE65100),
-          totalDone: '$_totalKolesterol',
-          ratePct: _kolesterolRate,
-          statusLabel: _kolesterolRate >= 70 ? 'Aktif' : 'Perlu Dorongan',
-          statusColor: _kolesterolRate >= 70 ? AppColors.primary : AppColors.statusWarning,
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => const LayananKolesterolScreen(),
-              ),
-            );
-          },
-        ),
-        const SizedBox(height: 10.0),
-
-        // Service 3: Pemeriksaan Gula Darah
-        _buildServiceCard(
-          title: 'Gula Darah',
-          icon: Icons.bloodtype_outlined,
-          iconBg: AppColors.tertiaryFixed,
-          iconColor: AppColors.tertiary,
-          totalDone: '$_totalGula',
-          ratePct: _gulaRate,
-          statusLabel: _gulaRate >= 70 ? 'Aktif' : 'Perlu Dorongan',
-          statusColor: _gulaRate >= 70 ? AppColors.primary : AppColors.statusWarning,
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => const LayananGulaDarahScreen(),
-              ),
-            );
-          },
-        ),
-        const SizedBox(height: 10.0),
-
-        // Service 4: Pemeriksaan Asam Urat
-        _buildServiceCard(
-          title: 'Asam Urat',
-          icon: Icons.science_outlined,
-          iconBg: const Color(0xFFE0F2F1),
-          iconColor: const Color(0xFF00695C),
-          totalDone: '$_totalAsamUrat',
-          ratePct: _asamUratRate,
-          statusLabel: _asamUratRate >= 70 ? 'Aktif' : 'Perlu Dorongan',
-          statusColor: _asamUratRate >= 70 ? AppColors.primary : AppColors.statusWarning,
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => const LayananAsamUratScreen(),
-              ),
-            );
-          },
+        Container(
+          decoration: BoxDecoration(
+            color: AppColors.surfaceContainerLowest,
+            borderRadius: BorderRadius.circular(20.0),
+            border: Border.all(
+              color: AppColors.borderSubtle.withValues(alpha: 0.85),
+              width: 1.0,
+            ),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(19.0),
+            child: Column(
+              children: [
+                _buildServiceRow(
+                  title: 'Tekanan Darah (Tensi)',
+                  subtitle: 'Sistolik & diastolik',
+                  icon: Icons.monitor_heart_outlined,
+                  iconColor: AppColors.primary,
+                  totalDone: '$_totalTensi',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => LayananTensiScreen(
+                        initialMonth: initialMonth,
+                        initialYear: initialYear,
+                      ),
+                    ),
+                  ),
+                ),
+                _buildServiceDivider(),
+                _buildServiceRow(
+                  title: 'Kolesterol Total',
+                  subtitle: 'Kadar kolesterol darah',
+                  icon: Icons.water_drop_outlined,
+                  iconColor: AppColors.statusWarning,
+                  totalDone: '$_totalKolesterol',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => LayananKolesterolScreen(
+                        initialMonth: initialMonth,
+                        initialYear: initialYear,
+                      ),
+                    ),
+                  ),
+                ),
+                _buildServiceDivider(),
+                _buildServiceRow(
+                  title: 'Gula Darah',
+                  subtitle: 'Glukosa darah sewaktu',
+                  icon: Icons.bloodtype_outlined,
+                  iconColor: AppColors.tertiary,
+                  totalDone: '$_totalGula',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => LayananGulaDarahScreen(
+                        initialMonth: initialMonth,
+                        initialYear: initialYear,
+                      ),
+                    ),
+                  ),
+                ),
+                _buildServiceDivider(),
+                _buildServiceRow(
+                  title: 'Asam Urat',
+                  subtitle: 'Kadar asam urat darah',
+                  icon: Icons.science_outlined,
+                  iconColor: AppColors.secondary,
+                  totalDone: '$_totalAsamUrat',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => LayananAsamUratScreen(
+                        initialMonth: initialMonth,
+                        initialYear: initialYear,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ],
     );
   }
 
-  Widget _buildServiceCard({
+  Widget _buildServiceDivider() {
+    return Divider(
+      height: 1.0,
+      thickness: 1.0,
+      indent: 70.0,
+      endIndent: 16.0,
+      color: AppColors.borderSubtle.withValues(alpha: 0.65),
+    );
+  }
+
+  Widget _buildServiceRow({
     required String title,
+    required String subtitle,
     required IconData icon,
-    required Color iconBg,
     required Color iconColor,
     required String totalDone,
-    required int ratePct,
-    required String statusLabel,
-    required Color statusColor,
     required VoidCallback onTap,
   }) {
-    return _SpringButton(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(14.0),
-        decoration: BoxDecoration(
-          color: AppColors.surfaceContainerLowest,
-          borderRadius: BorderRadius.circular(18.0),
-          border: Border.all(
-            color: AppColors.borderSubtle,
-            width: 1.0,
-          ),
-        ),
-        child: Row(
-          children: [
-            // Compact Icon Squircle
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: iconBg,
-                borderRadius: BorderRadius.circular(13.0),
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        splashColor: AppColors.primary.withValues(alpha: 0.05),
+        highlightColor: AppColors.surfaceContainerLow.withValues(alpha: 0.6),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 14.0),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: iconColor.withValues(alpha: 0.09),
+                  borderRadius: BorderRadius.circular(12.0),
+                ),
+                child: Icon(icon, color: iconColor, size: 20),
               ),
-              child: Icon(icon, color: iconColor, size: 22),
-            ),
-            const SizedBox(width: 14.0),
-            // Title, Meta Info & Mini Coverage Bar
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              const SizedBox(width: 14.0),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textPrimary,
+                        letterSpacing: -0.1,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 2.0),
+                    Text(
+                      subtitle,
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.textSecondary,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12.0),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          title,
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimary,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      const SizedBox(width: 8.0),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8.0, vertical: 3.0),
-                        decoration: BoxDecoration(
-                          color: statusColor.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(6.0),
-                        ),
-                        child: Text(
-                          statusLabel,
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                            color: statusColor,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4.0),
                   Text(
-                    '$totalDone lansia terperiksa • $ratePct% cakupan',
+                    totalDone,
                     style: GoogleFonts.plusJakartaSans(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.textSecondary,
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textPrimary,
+                      letterSpacing: -0.3,
+                      height: 1.05,
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 8.0),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(2.5),
-                    child: LinearProgressIndicator(
-                      value: (ratePct / 100).clamp(0.0, 1.0),
-                      minHeight: 4.0,
-                      backgroundColor: AppColors.surfaceContainerLow,
-                      valueColor: AlwaysStoppedAnimation<Color>(iconColor),
+                  const SizedBox(height: 2.0),
+                  Text(
+                    'lansia',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.textTertiary,
                     ),
                   ),
                 ],
               ),
-            ),
-            const SizedBox(width: 10.0),
-            const Icon(
-              Icons.chevron_right_rounded,
-              size: 18,
-              color: AppColors.outline,
-            ),
-          ],
+              const SizedBox(width: 6.0),
+              const Icon(
+                Icons.chevron_right_rounded,
+                size: 18,
+                color: AppColors.textTertiary,
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  // 6. Visualisasi & Analitik Tahunan (Solid Flat Card)
+  // 6. Visualisasi & Analitik Tahunan (Minimalist Flat Card)
   Widget _buildAnnualAnalyticsCard() {
     return Container(
       padding: const EdgeInsets.all(20.0),
@@ -1396,108 +1385,86 @@ class _LayananScreenState extends State<LayananScreen> with TickerProviderStateM
         color: AppColors.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(20.0),
         border: Border.all(
-          color: AppColors.borderSubtle,
+          color: AppColors.borderSubtle.withValues(alpha: 0.85),
           width: 1.0,
         ),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Flexible(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 9.0, vertical: 4.0),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(8.0),
-                    border: Border.all(
-                      color: AppColors.borderSubtle,
-                      width: 1.0,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Visualisasi Data Tahunan',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textPrimary,
+                        letterSpacing: -0.2,
+                      ),
                     ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.insights_rounded,
-                        color: AppColors.primary,
-                        size: 13,
+                    const SizedBox(height: 3.0),
+                    Text(
+                      'Tensi · Gula · Kolesterol · Asam Urat',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.textSecondary,
                       ),
-                      const SizedBox(width: 5.0),
-                      Flexible(
-                        child: Text(
-                          'TREN TAHUNAN',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.primary,
-                            letterSpacing: 0.5,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
                 ),
               ),
-              const Spacer(),
-              const SizedBox(width: 8.0),
-              Text(
-                'Tahun $_selectedYear',
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textSecondary,
+              const SizedBox(width: 10.0),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 4.5),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(8.0),
+                ),
+                child: Text(
+                  _selectedYear,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary,
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12.0),
-          Text(
-            'Visualisasi Data Tahunan',
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary,
-              letterSpacing: -0.3,
-            ),
-          ),
-          const SizedBox(height: 4.0),
-          Text(
-            'Pantau grafik perkembangan tensi, gula darah, dan keaktifan lansia sepanjang tahun.',
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 12,
-              height: 1.4,
-              color: AppColors.textSecondary,
-            ),
-          ),
           const SizedBox(height: 16.0),
 
-          // Solid Mini Preview Chart with Month Axis
+          // Minimalist Preview Chart
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(12.0, 12.0, 12.0, 10.0),
+            padding: const EdgeInsets.fromLTRB(12.0, 14.0, 12.0, 10.0),
             decoration: BoxDecoration(
-              color: AppColors.surfaceContainerLow,
+              color: AppColors.backgroundAlt,
               borderRadius: BorderRadius.circular(14.0),
               border: Border.all(
-                color: AppColors.borderSubtle,
+                color: AppColors.borderSubtle.withValues(alpha: 0.6),
                 width: 1.0,
               ),
             ),
             child: Column(
               children: [
                 const SizedBox(
-                  height: 82,
+                  height: 76,
                   width: double.infinity,
                   child: _SolidMiniChartWidget(),
                 ),
                 const SizedBox(height: 8.0),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: ['Jan', 'Apr', 'Jul', 'Okt', 'Des']
+                  children: const ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun']
                       .map(
                         (m) => Text(
                           m,
@@ -1617,98 +1584,98 @@ class _SolidMiniChartPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // Grid Lines
     final paintGrid = Paint()
-      ..color = AppColors.borderSubtle
+      ..color = AppColors.onSurface.withValues(alpha: 0.05)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.0;
 
-    final double gridSpacing = size.height / 3;
-    for (int i = 1; i < 3; i++) {
-      final double y = i * gridSpacing;
+    for (int i = 1; i <= 2; i++) {
+      final double y = (size.height / 3) * i;
       canvas.drawLine(Offset(0, y), Offset(size.width, y), paintGrid);
     }
 
-    // Chart Line: Clean Solid Primary
+    final List<Offset> primaryPoints = [
+      Offset(size.width * 0.04, size.height * 0.72),
+      Offset(size.width * 0.22, size.height * 0.56),
+      Offset(size.width * 0.41, size.height * 0.64),
+      Offset(size.width * 0.60, size.height * 0.44),
+      Offset(size.width * 0.78, size.height * 0.34),
+      Offset(size.width * 0.96, size.height * 0.22),
+    ];
+
+    final List<Offset> secondaryPoints = [
+      Offset(size.width * 0.04, size.height * 0.42),
+      Offset(size.width * 0.22, size.height * 0.34),
+      Offset(size.width * 0.41, size.height * 0.40),
+      Offset(size.width * 0.60, size.height * 0.28),
+      Offset(size.width * 0.78, size.height * 0.30),
+      Offset(size.width * 0.96, size.height * 0.16),
+    ];
+
+    Path buildAnimatedPath(List<Offset> points) {
+      final path = Path()..moveTo(points[0].dx, points[0].dy);
+      for (int i = 0; i < points.length - 1; i++) {
+        final p1 = points[i];
+        final p2 = points[i + 1];
+        if (progress >= (i + 1) / (points.length - 1)) {
+          final ctrlX = p1.dx + (p2.dx - p1.dx) / 2;
+          path.cubicTo(ctrlX, p1.dy, ctrlX, p2.dy, p2.dx, p2.dy);
+        } else {
+          final seg = (progress - (i / (points.length - 1))) * (points.length - 1);
+          if (seg > 0) {
+            final cx = p1.dx + (p2.dx - p1.dx) * seg;
+            final cy = p1.dy + (p2.dy - p1.dy) * seg;
+            final ctrlX = p1.dx + (cx - p1.dx) / 2;
+            path.cubicTo(ctrlX, p1.dy, ctrlX, cy, cx, cy);
+          }
+          break;
+        }
+      }
+      return path;
+    }
+
+    // Subtle secondary trend line (mirrors Sistolik in VisualisasiTahunanScreen)
+    final secondaryPath = buildAnimatedPath(secondaryPoints);
+    final paintSecondary = Paint()
+      ..color = AppColors.tertiary.withValues(alpha: 0.45)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawPath(secondaryPath, paintSecondary);
+
+    // Primary trend line + flat soft fill (no gradient, no glow)
+    final primaryPath = buildAnimatedPath(primaryPoints);
+    final lastX = primaryPoints.first.dx +
+        (primaryPoints.last.dx - primaryPoints.first.dx) * progress;
+    final fillPath = Path.from(primaryPath)
+      ..lineTo(lastX, size.height)
+      ..lineTo(primaryPoints.first.dx, size.height)
+      ..close();
+    final paintFill = Paint()
+      ..color = AppColors.primary.withValues(alpha: 0.06)
+      ..style = PaintingStyle.fill;
+    canvas.drawPath(fillPath, paintFill);
+
     final paintLine = Paint()
       ..color = AppColors.primary
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.5
+      ..strokeWidth = 2.2
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
+    canvas.drawPath(primaryPath, paintLine);
 
-    // Normal baseline line (subtle reference)
-    final paintBaseline = Paint()
-      ..color = AppColors.primary.withValues(alpha: 0.25)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2;
-
-    // Sample normalized year curve points
-    final List<Offset> points = [
-      Offset(size.width * 0.05, size.height * 0.70),
-      Offset(size.width * 0.22, size.height * 0.60),
-      Offset(size.width * 0.40, size.height * 0.35),
-      Offset(size.width * 0.58, size.height * 0.45),
-      Offset(size.width * 0.76, size.height * 0.25),
-      Offset(size.width * 0.95, size.height * 0.30),
-    ];
-
-    if (points.isEmpty) return;
-
-    // Draw reference line
-    canvas.drawLine(
-      Offset(0, size.height * 0.5),
-      Offset(size.width, size.height * 0.5),
-      paintBaseline,
-    );
-
-    final path = Path();
-    path.moveTo(points[0].dx, points[0].dy);
-
-    for (int i = 0; i < points.length - 1; i++) {
-      final p1 = points[i];
-      final p2 = points[i + 1];
-
-      final controlX1 = p1.dx + (p2.dx - p1.dx) / 2;
-      final controlY1 = p1.dy;
-      final controlX2 = p1.dx + (p2.dx - p1.dx) / 2;
-      final controlY2 = p2.dy;
-
-      if (progress >= (i + 1) / (points.length - 1)) {
-        path.cubicTo(controlX1, controlY1, controlX2, controlY2, p2.dx, p2.dy);
-      } else {
-        final double segmentProgress = (progress - (i / (points.length - 1))) * (points.length - 1);
-        if (segmentProgress > 0) {
-          final double currentX = p1.dx + (p2.dx - p1.dx) * segmentProgress;
-          final double currentY = p1.dy + (p2.dy - p1.dy) * segmentProgress;
-          
-          final ctrlX1 = p1.dx + (currentX - p1.dx) / 2;
-          final ctrlY1 = p1.dy;
-          final ctrlX2 = p1.dx + (currentX - p1.dx) / 2;
-          final ctrlY2 = currentY;
-
-          path.cubicTo(ctrlX1, ctrlY1, ctrlX2, ctrlY2, currentX, currentY);
-        }
-        break;
-      }
-    }
-
-    // Draw the solid line
-    canvas.drawPath(path, paintLine);
-
-    // Draw solid dots on key points (strictly no glow)
     final paintDot = Paint()
       ..color = AppColors.primary
       ..style = PaintingStyle.fill;
-
     final paintDotCenter = Paint()
-      ..color = Colors.white
+      ..color = AppColors.backgroundAlt
       ..style = PaintingStyle.fill;
 
-    for (int i = 0; i < points.length; i++) {
-      if (progress >= i / (points.length - 1)) {
-        canvas.drawCircle(points[i], 4.0, paintDot);
-        canvas.drawCircle(points[i], 2.0, paintDotCenter);
+    for (int i = 0; i < primaryPoints.length; i++) {
+      if (progress >= i / (primaryPoints.length - 1)) {
+        canvas.drawCircle(primaryPoints[i], 3.5, paintDot);
+        canvas.drawCircle(primaryPoints[i], 1.7, paintDotCenter);
       }
     }
   }

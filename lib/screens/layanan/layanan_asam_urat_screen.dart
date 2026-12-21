@@ -1,13 +1,20 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../theme.dart';
 import '../pasien/detail_pasien_screen.dart';
 import '../../widgets/app_pull_to_refresh.dart';
+import '../../widgets/layanan_detail_components.dart';
 import '../../constants/medical_guidelines.dart';
 
 class LayananAsamUratScreen extends StatefulWidget {
-  const LayananAsamUratScreen({super.key});
+  final int? initialMonth;
+  final int? initialYear;
+
+  const LayananAsamUratScreen({
+    super.key,
+    this.initialMonth,
+    this.initialYear,
+  });
 
   @override
   State<LayananAsamUratScreen> createState() => _LayananAsamUratScreenState();
@@ -18,15 +25,26 @@ class _LayananAsamUratScreenState extends State<LayananAsamUratScreen> {
   String _searchQuery = '';
   String _selectedFilter = 'Semua';
 
-  final List<String> _filters = ['Semua', 'Normal', 'Waspada', 'Tinggi'];
+  late int _selectedMonth;
+  late int _selectedYear;
 
-  List<Map<String, dynamic>> _allPatients = [];
+  static const List<String> _filters = [
+    'Semua',
+    'Normal',
+    'Rendah',
+    'Tinggi',
+  ];
+
+  List<Map<String, dynamic>> _allRecords = [];
   int _totalPatientsCount = 0;
   bool _isLoading = true;
 
   @override
   void initState() {
     super.initState();
+    final now = DateTime.now();
+    _selectedMonth = widget.initialMonth ?? now.month;
+    _selectedYear = widget.initialYear ?? now.year;
     _fetchAsamUratRecords();
   }
 
@@ -36,12 +54,21 @@ class _LayananAsamUratScreenState extends State<LayananAsamUratScreen> {
     super.dispose();
   }
 
+  void _stepMonth(int delta) {
+    final next = DateTime(_selectedYear, _selectedMonth + delta, 1);
+    setState(() {
+      _selectedMonth = next.month;
+      _selectedYear = next.year;
+    });
+    _fetchAsamUratRecords();
+  }
+
   Future<void> _fetchAsamUratRecords() async {
     if (!mounted) return;
-    setState(() {
-      _isLoading = true;
-    });
+    setState(() => _isLoading = true);
+
     try {
+      final range = layananMonthDateRange(_selectedMonth, _selectedYear);
       final patientsResponse = await Supabase.instance.client
           .from('patients')
           .select('id');
@@ -51,35 +78,29 @@ class _LayananAsamUratScreenState extends State<LayananAsamUratScreen> {
           .from('screenings')
           .select('*, patients(*)')
           .not('uric_acid', 'is', null)
+          .gte('date', range.start)
+          .lte('date', range.end)
           .order('date', ascending: false);
 
-      final List<Map<String, dynamic>> data = List<Map<String, dynamic>>.from(response);
+      final data = List<Map<String, dynamic>>.from(response);
+      final records = <Map<String, dynamic>>[];
 
-      final List<Map<String, dynamic>> patients = [];
       for (final item in data) {
         final patientMap = item['patients'] as Map<String, dynamic>?;
         if (patientMap == null) continue;
 
-        final uricVal = item['uric_acid'] != null ? num.tryParse(item['uric_acid'].toString())?.toDouble() : null;
+        final uricVal = item['uric_acid'] != null
+            ? num.tryParse(item['uric_acid'].toString())?.toDouble()
+            : null;
         if (uricVal == null) continue;
 
         final gender = patientMap['gender'] as String? ?? 'Laki-laki';
         final eval = MedicalGuidelines.evaluateUricAcid(uricVal, gender: gender);
-        final uricStatus = eval.shortLabel;
-
-        final birthDateStr = patientMap['birth_date'] as String;
-        final birthDate = DateTime.parse(birthDateStr);
+        final birthDate = DateTime.parse(patientMap['birth_date'] as String);
         final age = (DateTime.now().difference(birthDate).inDays / 365).floor().toString();
-        final dateStr = item['date'] as String;
-        final date = DateTime.parse(dateStr);
-        
-        final months = [
-          'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-          'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
-        ];
-        final checkDateFormatted = '${date.day} ${months[date.month - 1]} ${date.year}';
+        final date = DateTime.parse(item['date'] as String);
 
-        patients.add({
+        records.add({
           'id': patientMap['id'],
           'name': patientMap['name'],
           'age': age,
@@ -87,13 +108,15 @@ class _LayananAsamUratScreenState extends State<LayananAsamUratScreen> {
           'gender': gender,
           'birthDate': birthDate,
           'uricAcid': uricVal,
-          'uricStatus': uricStatus,
-          'checkDate': checkDateFormatted,
-          'avatarBg': gender == 'Laki-laki' 
-              ? const Color(0xFFE8EEF5) 
+          'uricStatus': eval.shortLabel,
+          'uricLabel': eval.label,
+          'statusColor': eval.color,
+          'checkDate': layananFormatIndonesianDate(date),
+          'avatarBg': gender == 'Laki-laki'
+              ? const Color(0xFFE8EEF5)
               : AppColors.secondaryContainer,
-          'avatarColor': gender == 'Laki-laki' 
-              ? const Color(0xFF2B5B84) 
+          'avatarColor': gender == 'Laki-laki'
+              ? const Color(0xFF2B5B84)
               : AppColors.primary,
         });
       }
@@ -101,15 +124,13 @@ class _LayananAsamUratScreenState extends State<LayananAsamUratScreen> {
       if (mounted) {
         setState(() {
           _totalPatientsCount = totalPatients;
-          _allPatients = patients;
+          _allRecords = records;
           _isLoading = false;
         });
       }
     } catch (e) {
       if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
+        setState(() => _isLoading = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Gagal memuat data asam urat: $e'),
@@ -120,66 +141,57 @@ class _LayananAsamUratScreenState extends State<LayananAsamUratScreen> {
     }
   }
 
-  // Filter logic
-  List<Map<String, dynamic>> get _filteredPatients {
-    return _allPatients.where((p) {
-      final nameMatches = p['name'].toString().toLowerCase().contains(_searchQuery.toLowerCase());
-      final filterMatches = _selectedFilter == 'Semua' || p['uricStatus'] == _selectedFilter;
+  List<Map<String, dynamic>> get _filteredRecords {
+    final query = _searchQuery.trim().toLowerCase();
+    return _allRecords.where((p) {
+      final nameMatches = query.isEmpty ||
+          p['name'].toString().toLowerCase().contains(query);
+      final filterMatches =
+          _selectedFilter == 'Semua' || p['uricStatus'] == _selectedFilter;
       return nameMatches && filterMatches;
     }).toList();
   }
 
-  int get _totalAsamUrat => _allPatients.length;
-  int get _highCount => _allPatients.where((p) => p['uricStatus'] == 'Tinggi').length;
-  int get _warningCount => _allPatients.where((p) => p['uricStatus'] == 'Waspada').length;
-  int get _normalCount => _allPatients.where((p) => p['uricStatus'] == 'Normal').length;
+  int _countForStatus(String status) {
+    if (status == 'Semua') return _allRecords.length;
+    return _allRecords.where((p) => p['uricStatus'] == status).length;
+  }
+
+  int get _uniquePatientsCount =>
+      _allRecords.map((p) => p['id']).toSet().length;
+
+  int get _normalCount => _countForStatus('Normal');
+  int get _lowCount => _countForStatus('Rendah');
+  int get _highCount => _countForStatus('Tinggi');
 
   double get _avgUric {
-    if (_allPatients.isEmpty) return 5.5;
-    final sum = _allPatients.map((p) => p['uricAcid'] as double).reduce((a, b) => a + b);
-    return double.parse((sum / _allPatients.length).toStringAsFixed(1));
+    if (_allRecords.isEmpty) return 0.0;
+    final sum = _allRecords.fold<double>(0, (acc, p) => acc + (p['uricAcid'] as double));
+    return double.parse((sum / _allRecords.length).toStringAsFixed(1));
   }
 
-  double get _normalPct => _allPatients.isEmpty ? 0.75 : _normalCount / _totalAsamUrat;
-  double get _warningPct => _allPatients.isEmpty ? 0.15 : _warningCount / _totalAsamUrat;
-  double get _highPct => _allPatients.isEmpty ? 0.10 : _highCount / _totalAsamUrat;
-  int get _riskRate => _allPatients.isEmpty ? 0 : ((_highCount + _warningCount) / _totalAsamUrat * 100).round();
-  int get _uricCoverageRate => _totalPatientsCount > 0 ? (_totalAsamUrat / _totalPatientsCount * 100).clamp(0, 100).round() : 0;
+  int get _coveragePct => _totalPatientsCount > 0
+      ? (_uniquePatientsCount / _totalPatientsCount * 100).clamp(0, 100).round()
+      : 0;
 
-  // Status color helper (Strictly solid, clean)
-  Color _getStatusColor(String status) {
-    switch (status) {
-      case 'Normal':
-        return AppColors.primary;
-      case 'Waspada':
-        return AppColors.statusWarning;
-      case 'Tinggi':
-        return AppColors.error;
-      default:
-        return AppColors.primary;
-    }
-  }
-
-  Color _getStatusLightBg(String status) {
-    switch (status) {
-      case 'Normal':
-        return AppColors.primary.withValues(alpha: 0.1);
-      case 'Waspada':
-        return AppColors.statusWarning.withValues(alpha: 0.1);
-      case 'Tinggi':
-        return AppColors.error.withValues(alpha: 0.1);
-      default:
-        return AppColors.primary.withValues(alpha: 0.1);
-    }
-  }
+  int get _riskRate => _allRecords.isEmpty
+      ? 0
+      : ((_highCount + _lowCount) / _allRecords.length * 100).round();
 
   @override
   Widget build(BuildContext context) {
+    final total = _allRecords.length;
+    final filtered = _filteredRecords;
+    final periodName = '${layananMonthNames[_selectedMonth - 1]} $_selectedYear';
+
     return Scaffold(
       backgroundColor: AppColors.backgroundAlt,
       body: Column(
         children: [
-          _buildAppBar(context),
+          LayananDetailAppBar(
+            title: 'Cek Asam Urat',
+            onBack: () => Navigator.pop(context),
+          ),
           Expanded(
             child: AppPullToRefresh(
               onRefresh: _fetchAsamUratRecords,
@@ -188,7 +200,7 @@ class _LayananAsamUratScreenState extends State<LayananAsamUratScreen> {
                   parent: ClampingScrollPhysics(),
                 ),
                 padding: EdgeInsets.only(
-                  top: 20.0,
+                  top: 16.0,
                   left: 20.0,
                   right: 20.0,
                   bottom: 32.0 + MediaQuery.of(context).padding.bottom,
@@ -196,28 +208,94 @@ class _LayananAsamUratScreenState extends State<LayananAsamUratScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Bento Stats Overview
-                    _buildStatsOverview(),
-                    const SizedBox(height: 16.0),
-
-                    // Distribution Graphic Card
-                    _buildDistributionCard(),
-                    const SizedBox(height: 20.0),
-
-                    // Patient List Section Header
-                    _buildSectionHeader(),
-                    const SizedBox(height: 12.0),
-
-                    // Search Bar
-                    _buildSearchBar(),
-                    const SizedBox(height: 10.0),
-
-                    // Filter Chips
-                    _buildFilterChips(),
+                    LayananMonthBar(
+                      month: _selectedMonth,
+                      year: _selectedYear,
+                      onPrevious: () => _stepMonth(-1),
+                      onNext: () => _stepMonth(1),
+                    ),
                     const SizedBox(height: 14.0),
-
-                    // Patient Cards List
-                    _buildPatientList(),
+                    LayananStatsCard(
+                      totalChecks: total,
+                      uniquePatients: _uniquePatientsCount,
+                      totalPatients: _totalPatientsCount,
+                      coveragePct: _coveragePct,
+                      subtitleLabel: 'Pemeriksaan asam urat pada $periodName',
+                      avgLabel: 'Rata-rata Asam Urat',
+                      avgValue: total > 0 ? '$_avgUric' : '-',
+                      avgUnit: 'mg/dL',
+                      riskLabel: 'Di Luar Normal',
+                      riskValue: '$_riskRate%',
+                      riskSuffix: (_highCount + _lowCount) > 0
+                          ? '${_highCount + _lowCount} data'
+                          : 'Aman',
+                      riskColor: _highCount > 0
+                          ? AppColors.error
+                          : (_lowCount > 0 ? AppColors.statusWarning : AppColors.primary),
+                    ),
+                    const SizedBox(height: 14.0),
+                    LayananDistributionCard(
+                      title: 'Distribusi Asam Urat',
+                      subtitle: 'Proporsi hasil pemeriksaan bulan $periodName',
+                      totalCount: total,
+                      segments: [
+                        LayananDistributionSegment(
+                          label: 'Normal',
+                          rangeHint: 'Pria 3.4–7 • Wnt 2.4–6',
+                          count: _normalCount,
+                          fraction: total > 0 ? _normalCount / total : 0,
+                          color: AppColors.primary,
+                        ),
+                        LayananDistributionSegment(
+                          label: 'Rendah',
+                          rangeHint: 'Di bawah ambang',
+                          count: _lowCount,
+                          fraction: total > 0 ? _lowCount / total : 0,
+                          color: AppColors.statusWarning,
+                        ),
+                        LayananDistributionSegment(
+                          label: 'Tinggi',
+                          rangeHint: 'Hiperurisemia',
+                          count: _highCount,
+                          fraction: total > 0 ? _highCount / total : 0,
+                          color: AppColors.error,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 22.0),
+                    LayananSectionHeader(
+                      title: 'Daftar Hasil Pemeriksaan',
+                      count: filtered.length,
+                    ),
+                    const SizedBox(height: 12.0),
+                    LayananSearchField(
+                      controller: _searchController,
+                      query: _searchQuery,
+                      hintText: 'Cari nama lansia...',
+                      onChanged: (val) => setState(() => _searchQuery = val),
+                      onClear: () {
+                        _searchController.clear();
+                        setState(() => _searchQuery = '');
+                      },
+                    ),
+                    const SizedBox(height: 10.0),
+                    LayananFilterBar(
+                      selected: _selectedFilter,
+                      onSelected: (filter) => setState(() => _selectedFilter = filter),
+                      options: _filters.map((filter) {
+                        Color? dotColor;
+                        if (filter == 'Normal') dotColor = AppColors.primary;
+                        if (filter == 'Rendah') dotColor = AppColors.statusWarning;
+                        if (filter == 'Tinggi') dotColor = AppColors.error;
+                        return LayananFilterOption(
+                          label: filter,
+                          count: _countForStatus(filter),
+                          dotColor: dotColor,
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 14.0),
+                    _buildList(filtered, periodName),
                   ],
                 ),
               ),
@@ -228,774 +306,76 @@ class _LayananAsamUratScreenState extends State<LayananAsamUratScreen> {
     );
   }
 
-  // 1. Top App Bar (Minimalist, Solid, Clean)
-  Widget _buildAppBar(BuildContext context) {
-    return Container(
-      color: AppColors.surfaceContainerLowest,
-      child: SafeArea(
-        bottom: false,
-        child: Container(
-          height: 64.0,
-          padding: const EdgeInsets.symmetric(horizontal: 16.0),
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(
-                color: AppColors.borderSubtle.withValues(alpha: 0.3),
-                width: 1.0,
-              ),
-            ),
-          ),
-          child: Row(
-            children: [
-              IconButton(
-                onPressed: () => Navigator.pop(context),
-                icon: const Icon(
-                  Icons.arrow_back_rounded,
-                  color: AppColors.textPrimary,
-                  size: 22.0,
-                ),
-                tooltip: 'Kembali',
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-              ),
-              const SizedBox(width: 8.0),
-              Expanded(
-                child: Text(
-                  'Cek Asam Urat',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
-                    letterSpacing: -0.3,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                  maxLines: 1,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  // 2. Minimalist Stats Overview (Clean, Scannable, Zero Glow)
-  Widget _buildStatsOverview() {
-    return Column(
-      children: [
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(16.0),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceContainerLowest,
-            borderRadius: BorderRadius.circular(16.0),
-            border: Border.all(
-              color: AppColors.borderSubtle,
-              width: 1.0,
-            ),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '$_totalAsamUrat',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 28,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimary,
-                        height: 1.0,
-                      ),
-                    ),
-                    const SizedBox(height: 4.0),
-                    Text(
-                      _totalPatientsCount > 0
-                          ? 'Pemeriksaan asam urat dari $_totalPatientsCount lansia'
-                          : 'Total pemeriksaan asam urat tercatat',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12.0),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 5.0),
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(8.0),
-                ),
-                child: Text(
-                  '$_uricCoverageRate% Cakupan',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.primary,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 10.0),
-        Row(
-          children: [
-            Expanded(
-              child: Container(
-                padding: const EdgeInsets.all(14.0),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceContainerLowest,
-                  borderRadius: BorderRadius.circular(16.0),
-                  border: Border.all(
-                    color: AppColors.borderSubtle,
-                    width: 1.0,
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Rata-rata Asam Urat',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: 6.0),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
-                      children: [
-                        Text(
-                          '$_avgUric',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.textPrimary,
-                            letterSpacing: -0.5,
-                          ),
-                        ),
-                        const SizedBox(width: 4.0),
-                        Text(
-                          'mg/dL',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(width: 10.0),
-            Expanded(
-              child: Container(
-                padding: const EdgeInsets.all(14.0),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceContainerLowest,
-                  borderRadius: BorderRadius.circular(16.0),
-                  border: Border.all(
-                    color: AppColors.borderSubtle,
-                    width: 1.0,
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Risiko Asam Urat',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: 6.0),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
-                      children: [
-                        Text(
-                          '$_riskRate%',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w800,
-                            color: _riskRate > 30 ? AppColors.statusWarning : AppColors.primary,
-                            letterSpacing: -0.5,
-                          ),
-                        ),
-                        const SizedBox(width: 4.0),
-                        Text(
-                          'Tinggi',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  // 3. Distribution Graphic Card (Minimalist Horizontal Stacked Breakdown)
-  Widget _buildDistributionCard() {
-    return Container(
-      padding: const EdgeInsets.all(16.0),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(16.0),
-        border: Border.all(
-          color: AppColors.borderSubtle,
-          width: 1.0,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Distribusi Asam Urat',
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 14.5,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
-            ),
-          ),
-          const SizedBox(height: 2.0),
-          Text(
-            'Proporsi kadar asam urat darah lansia',
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 11.5,
-              color: AppColors.textSecondary,
-            ),
-          ),
-          const SizedBox(height: 14.0),
-
-          // Solid Multi-Segment Progress Bar (Zero overflow)
-          ClipRRect(
-            borderRadius: BorderRadius.circular(6.0),
-            child: Container(
-              height: 10.0,
-              width: double.infinity,
-              color: AppColors.surfaceContainerLow,
-              child: (_totalAsamUrat > 0 && (_normalPct > 0 || _warningPct > 0 || _highPct > 0))
-                  ? Row(
-                      children: [
-                        if (_normalPct > 0)
-                          Expanded(
-                            flex: (_normalPct * 100).round().clamp(1, 100),
-                            child: Container(color: AppColors.primary),
-                          ),
-                        if (_warningPct > 0)
-                          Expanded(
-                            flex: (_warningPct * 100).round().clamp(1, 100),
-                            child: Container(color: AppColors.statusWarning),
-                          ),
-                        if (_highPct > 0)
-                          Expanded(
-                            flex: (_highPct * 100).round().clamp(1, 100),
-                            child: Container(color: AppColors.error),
-                          ),
-                      ],
-                    )
-                  : null,
-            ),
-          ),
-          const SizedBox(height: 14.0),
-
-          // Legend Items (Expanded, no overflow)
-          Row(
-            children: [
-              Expanded(
-                child: _buildLegendItem(
-                  label: 'Normal',
-                  count: _normalCount,
-                  pct: (_normalPct * 100).round(),
-                  color: AppColors.primary,
-                ),
-              ),
-              const SizedBox(width: 6.0),
-              Expanded(
-                child: _buildLegendItem(
-                  label: 'Waspada',
-                  count: _warningCount,
-                  pct: (_warningPct * 100).round(),
-                  color: AppColors.statusWarning,
-                ),
-              ),
-              const SizedBox(width: 6.0),
-              Expanded(
-                child: _buildLegendItem(
-                  label: 'Tinggi',
-                  count: _highCount,
-                  pct: (_highPct * 100).round(),
-                  color: AppColors.error,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildLegendItem({
-    required String label,
-    required int count,
-    required int pct,
-    required Color color,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Row(
-          children: [
-            Container(
-              width: 7,
-              height: 7,
-              decoration: BoxDecoration(
-                color: color,
-                shape: BoxShape.circle,
-              ),
-            ),
-            const SizedBox(width: 4.0),
-            Expanded(
-              child: Text(
-                label,
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 3.0),
-        Padding(
-          padding: const EdgeInsets.only(left: 11.0),
-          child: Text(
-            '$count ($pct%)',
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 9.5,
-              fontWeight: FontWeight.w500,
-              color: AppColors.textSecondary,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-      ],
-    );
-  }
-
-  // 4. Section Header
-  Widget _buildSectionHeader() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          'Daftar Pemeriksaan Lansia',
-          style: GoogleFonts.plusJakartaSans(
-            fontSize: 16,
-            fontWeight: FontWeight.w800,
-            color: AppColors.textPrimary,
-            letterSpacing: -0.2,
-          ),
-        ),
-        Text(
-          '${_filteredPatients.length} Pasien',
-          style: GoogleFonts.plusJakartaSans(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: AppColors.textSecondary,
-          ),
-        ),
-      ],
-    );
-  }
-
-  // 5. Search Bar
-  Widget _buildSearchBar() {
-    return Container(
-      height: 46.0,
-      decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(14.0),
-        border: Border.all(
-          color: AppColors.borderSubtle,
-          width: 1.0,
-        ),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 14.0),
-      child: Row(
-        children: [
-          const Icon(
-            Icons.search_rounded,
-            color: AppColors.outline,
-            size: 20,
-          ),
-          const SizedBox(width: 10.0),
-          Expanded(
-            child: TextField(
-              controller: _searchController,
-              onChanged: (val) => setState(() => _searchQuery = val),
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
-              ),
-              decoration: InputDecoration(
-                isDense: true,
-                hintText: 'Cari nama pasien...',
-                hintStyle: GoogleFonts.plusJakartaSans(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.textSecondary.withValues(alpha: 0.6),
-                ),
-                border: InputBorder.none,
-              ),
-            ),
-          ),
-          if (_searchQuery.isNotEmpty)
-            GestureDetector(
-              onTap: () {
-                _searchController.clear();
-                setState(() => _searchQuery = '');
-              },
-              child: const Icon(
-                Icons.close_rounded,
-                color: AppColors.outline,
-                size: 18,
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  // 6. Filter Chips
-  Widget _buildFilterChips() {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: _filters.map((filter) {
-          final isSelected = _selectedFilter == filter;
-          return Padding(
-            padding: const EdgeInsets.only(right: 8.0),
-            child: _SpringButton(
-              onTap: () => setState(() => _selectedFilter = filter),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 150),
-                padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 8.0),
-                decoration: BoxDecoration(
-                  color: isSelected ? AppColors.primary : AppColors.surfaceContainerLowest,
-                  borderRadius: BorderRadius.circular(10.0),
-                  border: Border.all(
-                    color: isSelected ? AppColors.primary : AppColors.borderSubtle,
-                    width: 1.0,
-                  ),
-                ),
-                child: Text(
-                  filter,
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 12,
-                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                    color: isSelected ? Colors.white : AppColors.textPrimary,
-                  ),
-                ),
-              ),
-            ),
-          );
-        }).toList(),
-      ),
-    );
-  }
-
-  // 7. Patient Cards List
-  Widget _buildPatientList() {
+  Widget _buildList(List<Map<String, dynamic>> list, String periodName) {
     if (_isLoading) {
       return const Center(
         child: Padding(
-          padding: EdgeInsets.all(40.0),
-          child: CircularProgressIndicator(strokeWidth: 2.5),
+          padding: EdgeInsets.symmetric(vertical: 40.0),
+          child: CircularProgressIndicator(
+            strokeWidth: 2.5,
+            valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
+          ),
         ),
       );
     }
 
-    if (_filteredPatients.isEmpty) {
-      return Container(
-        padding: const EdgeInsets.all(32.0),
-        decoration: BoxDecoration(
-          color: AppColors.surfaceContainerLowest,
-          borderRadius: BorderRadius.circular(16.0),
-          border: Border.all(color: AppColors.borderSubtle),
-        ),
-        child: Column(
-          children: [
-            const Icon(
-              Icons.search_off_rounded,
-              size: 44,
-              color: AppColors.outline,
-            ),
-            const SizedBox(height: 12.0),
-            Text(
-              'Tidak ada data pemeriksaan',
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
-              ),
-            ),
-            const SizedBox(height: 4.0),
-            Text(
-              'Coba ubah kata kunci pencarian atau filter status',
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 12,
-                color: AppColors.textSecondary,
-              ),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
+    if (list.isEmpty) {
+      return LayananEmptyState(
+        title: _allRecords.isEmpty
+            ? 'Belum Ada Pemeriksaan'
+            : 'Data Tidak Ditemukan',
+        message: _allRecords.isEmpty
+            ? 'Belum ada pemeriksaan asam urat tercatat pada $periodName.'
+            : 'Coba ubah kata kunci pencarian atau pilih filter status lain.',
       );
     }
 
     return ListView.separated(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      itemCount: _filteredPatients.length,
+      itemCount: list.length,
       separatorBuilder: (_, __) => const SizedBox(height: 10.0),
       itemBuilder: (context, index) {
-        final p = _filteredPatients[index];
-        final uricVal = p['uricAcid'] as double;
-        final status = p['uricStatus'] as String;
-        final statusColor = _getStatusColor(status);
-        final statusBg = _getStatusLightBg(status);
+        final p = list[index];
         final name = p['name'] as String;
-        final age = p['age'].toString();
-        final checkDate = p['checkDate'] as String;
+        final bDate = p['birthDate'] as DateTime;
+        final val = p['uricAcid'] as double;
 
-        return _SpringButton(
+        return LayananPatientCard(
+          name: name,
+          age: p['age'] as String,
+          checkDate: p['checkDate'] as String,
+          statusLabel: p['uricStatus'] as String,
+          statusColor: p['statusColor'] as Color,
+          valueText: val.toStringAsFixed(1),
+          unitText: 'mg/dL',
+          avatarBg: p['avatarBg'] as Color,
+          avatarColor: p['avatarColor'] as Color,
           onTap: () {
-            final address = p['address'] as String;
-            final gender = p['gender'] as String;
-            final bDate = p['birthDate'] as DateTime;
-            final ageStr = p['age'].toString();
-
-            final months = [
-              'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-              'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
-            ];
-            final birthDateStr = '${bDate.day} ${months[bDate.month - 1]} ${bDate.year}';
-
             Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (context) => DetailPasienScreen(
+                builder: (_) => DetailPasienScreen(
                   id: p['id'] as String?,
                   name: name,
-                  age: ageStr,
-                  gender: gender,
-                  address: address,
-                  birthDate: birthDateStr,
+                  age: p['age'] as String,
+                  gender: p['gender'] as String,
+                  address: p['address'] as String,
+                  birthDate: layananFormatIndonesianDate(bDate),
                   birthDateTime: bDate,
-                  healthStatus: status == 'Normal'
-                      ? 'Asam Urat Normal'
-                      : status == 'Waspada'
-                          ? 'Asam Urat Waspada'
-                          : 'Asam Urat Tinggi Perlu Tindakan',
+                  healthStatus: p['uricStatus'] == 'Normal'
+                      ? 'Kesehatan Stabil'
+                      : p['uricStatus'] == 'Tinggi'
+                          ? 'Perlu Perhatian'
+                          : 'Pantauan Sedang',
                   avatarBg: p['avatarBg'] as Color?,
                   avatarColor: p['avatarColor'] as Color?,
                 ),
               ),
             );
           },
-          child: Container(
-            padding: const EdgeInsets.all(14.0),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceContainerLowest,
-              borderRadius: BorderRadius.circular(16.0),
-              border: Border.all(
-                color: AppColors.borderSubtle,
-                width: 1.0,
-              ),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: p['avatarBg'] as Color? ?? AppColors.secondaryContainer,
-                    borderRadius: BorderRadius.circular(12.0),
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    name.split(' ').map((e) => e.isNotEmpty ? e[0] : '').take(2).join('').toUpperCase(),
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                      color: p['avatarColor'] as Color? ?? AppColors.primary,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12.0),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        name,
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 3.0),
-                      Text(
-                        '$age th • $checkDate',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 11.5,
-                          color: AppColors.textSecondary,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 6.0),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 3.0),
-                        decoration: BoxDecoration(
-                          color: statusBg,
-                          borderRadius: BorderRadius.circular(6.0),
-                        ),
-                        child: Text(
-                          status,
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w700,
-                            color: statusColor,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 10.0),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      uricVal.toStringAsFixed(1),
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        color: statusColor,
-                        height: 1.0,
-                      ),
-                    ),
-                    const SizedBox(height: 2.0),
-                    Text(
-                      'mg/dL',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 10.5,
-                        color: AppColors.textSecondary,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(width: 6.0),
-                const Icon(
-                  Icons.chevron_right_rounded,
-                  size: 18,
-                  color: AppColors.textTertiary,
-                ),
-              ],
-            ),
-          ),
         );
       },
-    );
-  }
-}
-
-// Private tactile spring button
-class _SpringButton extends StatefulWidget {
-  final Widget child;
-  final VoidCallback onTap;
-
-  const _SpringButton({
-    required this.child,
-    required this.onTap,
-  });
-
-  @override
-  State<_SpringButton> createState() => _SpringButtonState();
-}
-
-class _SpringButtonState extends State<_SpringButton> with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-  late final Animation<double> _scale;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 90),
-      lowerBound: 0.96,
-      upperBound: 1.0,
-      value: 1.0,
-    );
-    _scale = CurvedAnimation(
-      parent: _controller,
-      curve: Curves.easeInOut,
-    );
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTapDown: (_) => _controller.reverse(),
-      onTapUp: (_) {
-        _controller.forward();
-        widget.onTap();
-      },
-      onTapCancel: () => _controller.forward(),
-      child: ScaleTransition(
-        scale: _scale,
-        child: widget.child,
-      ),
     );
   }
 }

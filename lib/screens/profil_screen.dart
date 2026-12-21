@@ -1622,7 +1622,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
     }
   }
 
-  // Dialog for Tentang Aplikasi (Updated icon, version 2.1.0, and branding)
+  // Dialog for Tentang Aplikasi (Updated icon, version 2.1.1, and branding)
   void _showTentangAplikasi(BuildContext context) {
     showDialog(
       context: context,
@@ -1698,7 +1698,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
                         borderRadius: BorderRadius.circular(6.0),
                       ),
                       child: Text(
-                        'Versi 2.1.0',
+                        'Versi 2.1.1',
                         style: GoogleFonts.plusJakartaSans(
                           fontSize: 12,
                           color: AppColors.primary,

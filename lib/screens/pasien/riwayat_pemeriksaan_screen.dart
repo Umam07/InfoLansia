@@ -308,23 +308,44 @@ class _RiwayatPemeriksaanScreenState extends State<RiwayatPemeriksaanScreen> {
                       ),
                     ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 4.0),
+                      padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 5.0),
                       decoration: BoxDecoration(
                         color: record.status == 'Normal'
-                            ? const Color(0xFFE8F5E9)
-                            : const Color(0xFFFFF3E0),
-                        borderRadius: BorderRadius.circular(8.0),
-                      ),
-                      child: Text(
-                        record.status.toUpperCase(),
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
+                            ? const Color(0xFFECFDF3)
+                            : const Color(0xFFFFF7ED),
+                        borderRadius: BorderRadius.circular(999.0),
+                        border: Border.all(
                           color: record.status == 'Normal'
-                              ? const Color(0xFF2E7D32)
-                              : AppColors.statusWarning,
-                          letterSpacing: 0.3,
+                              ? const Color(0xFF16A34A).withValues(alpha: 0.2)
+                              : AppColors.statusWarning.withValues(alpha: 0.25),
+                          width: 1.0,
                         ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: record.status == 'Normal'
+                                  ? const Color(0xFF16A34A)
+                                  : AppColors.statusWarning,
+                            ),
+                          ),
+                          const SizedBox(width: 6.0),
+                          Text(
+                            record.status,
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: record.status == 'Normal'
+                                  ? const Color(0xFF15803D)
+                                  : AppColors.statusWarning,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
@@ -730,7 +751,7 @@ class _RiwayatPemeriksaanScreenState extends State<RiwayatPemeriksaanScreen> {
       body: SingleChildScrollView(
         physics: const ClampingScrollPhysics(),
         padding: EdgeInsets.only(
-          top: 20.0,
+          top: 16.0,
           left: 20.0,
           right: 20.0,
           bottom: 32.0 + MediaQuery.of(context).padding.bottom,
@@ -740,15 +761,15 @@ class _RiwayatPemeriksaanScreenState extends State<RiwayatPemeriksaanScreen> {
           children: [
             // Patient Header Card
             _buildPatientProfileCard(),
-            const SizedBox(height: 18.0),
+            const SizedBox(height: 14.0),
 
-            // Stats Grid Cards
+            // Unified Minimalist Summary Stats Card
             _buildQuickStatsSection(lastExamDate, totalVisits),
-            const SizedBox(height: 24.0),
+            const SizedBox(height: 26.0),
 
             // Section Header ("Daftar Pemeriksaan") & Filter/Tren Chip
             _buildDaftarPemeriksaanHeader(),
-            const SizedBox(height: 16.0),
+            const SizedBox(height: 14.0),
 
             // Timeline list
             if (_isLoading)
@@ -757,6 +778,7 @@ class _RiwayatPemeriksaanScreenState extends State<RiwayatPemeriksaanScreen> {
                 child: Center(
                   child: CircularProgressIndicator(
                     color: AppColors.primary,
+                    strokeWidth: 2.5,
                   ),
                 ),
               )
@@ -767,7 +789,7 @@ class _RiwayatPemeriksaanScreenState extends State<RiwayatPemeriksaanScreen> {
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 itemCount: _filteredRecords.length,
-                separatorBuilder: (context, index) => const SizedBox(height: 14.0),
+                separatorBuilder: (context, index) => const SizedBox(height: 12.0),
                 itemBuilder: (context, index) {
                   final record = _filteredRecords[index];
                   return _buildCheckupCard(record, showDetailButton: true);
@@ -779,7 +801,7 @@ class _RiwayatPemeriksaanScreenState extends State<RiwayatPemeriksaanScreen> {
     );
   }
 
-  // Top App Bar (Clean & Minimalist)
+  // Top App Bar (Clean & Consistent with DetailPasienScreen)
   Widget _buildAppBar(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
@@ -795,31 +817,21 @@ class _RiwayatPemeriksaanScreenState extends State<RiwayatPemeriksaanScreen> {
         bottom: false,
         child: Container(
           height: 64.0,
-          padding: const EdgeInsets.symmetric(horizontal: 20.0),
+          padding: const EdgeInsets.symmetric(horizontal: 16.0),
           child: Row(
             children: [
-              _SpringButton(
-                onTap: () => Navigator.pop(context),
-                child: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(12.0),
-                    border: Border.all(
-                      color: AppColors.borderSubtle,
-                      width: 1.0,
-                    ),
-                  ),
-                  alignment: Alignment.center,
-                  child: const Icon(
-                    Icons.arrow_back_rounded,
-                    color: AppColors.textPrimary,
-                    size: 20.0,
-                  ),
+              IconButton(
+                onPressed: () => Navigator.pop(context),
+                icon: const Icon(
+                  Icons.arrow_back_rounded,
+                  color: AppColors.textPrimary,
+                  size: 22.0,
                 ),
+                tooltip: 'Kembali',
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
               ),
-              const SizedBox(width: 16.0),
+              const SizedBox(width: 10.0),
               Expanded(
                 child: Text(
                   'Riwayat Pemeriksaan',
@@ -840,40 +852,37 @@ class _RiwayatPemeriksaanScreenState extends State<RiwayatPemeriksaanScreen> {
     );
   }
 
-  // Patient Profile Header (Bento Style, Zero Glow)
+  // Patient Profile Header (Minimalist & Clean)
   Widget _buildPatientProfileCard() {
+    final bool isMale = widget.gender == 'Laki-laki';
+    final Color accentColor = isMale ? AppColors.tertiary : AppColors.primary;
+
     return Container(
-      padding: const EdgeInsets.all(16.0),
+      padding: const EdgeInsets.symmetric(horizontal: 18.0, vertical: 16.0),
       decoration: BoxDecoration(
         color: AppColors.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(20.0),
         border: Border.all(
-          color: AppColors.borderSubtle,
+          color: AppColors.borderSubtle.withValues(alpha: 0.85),
           width: 1.0,
         ),
       ),
       child: Row(
         children: [
-          // Dynamic Profile Avatar (Squircle)
           Container(
-            width: 52,
-            height: 52,
+            width: 50,
+            height: 50,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14.0),
-              color: widget.gender == 'Laki-laki' 
-                  ? AppColors.tertiary.withValues(alpha: 0.12)
-                  : AppColors.primary.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(15.0),
+              color: accentColor.withValues(alpha: 0.09),
               border: Border.all(
-                color: widget.gender == 'Laki-laki' 
-                    ? AppColors.tertiary.withValues(alpha: 0.25)
-                    : AppColors.primary.withValues(alpha: 0.25),
-                width: 1.5,
+                color: accentColor.withValues(alpha: 0.16),
+                width: 1.0,
               ),
             ),
             child: _buildInitialsAvatar(),
           ),
           const SizedBox(width: 14.0),
-          // Name and Stats
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -881,11 +890,13 @@ class _RiwayatPemeriksaanScreenState extends State<RiwayatPemeriksaanScreen> {
                 Text(
                   widget.name,
                   style: GoogleFonts.plusJakartaSans(
-                    fontSize: 17,
+                    fontSize: 16.5,
                     fontWeight: FontWeight.w800,
                     color: AppColors.textPrimary,
                     letterSpacing: -0.3,
                   ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 3.0),
                 Text(
@@ -897,26 +908,6 @@ class _RiwayatPemeriksaanScreenState extends State<RiwayatPemeriksaanScreen> {
                   ),
                 ),
               ],
-            ),
-          ),
-          // Card Icon badge
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 4.0),
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(8.0),
-              border: Border.all(
-                color: AppColors.primary.withValues(alpha: 0.18),
-                width: 1.0,
-              ),
-            ),
-            child: Text(
-              'Rekam Medis',
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: AppColors.primary,
-              ),
             ),
           ),
         ],
@@ -932,140 +923,162 @@ class _RiwayatPemeriksaanScreenState extends State<RiwayatPemeriksaanScreen> {
       child: Text(
         initials,
         style: GoogleFonts.plusJakartaSans(
-          fontSize: 18,
+          fontSize: 17,
           fontWeight: FontWeight.w800,
-          color: widget.gender == 'Laki-laki' 
-              ? AppColors.tertiary 
+          color: widget.gender == 'Laki-laki'
+              ? AppColors.tertiary
               : AppColors.primary,
+          letterSpacing: 0.2,
         ),
       ),
     );
   }
 
-  // Quick Summary Stats Grid (2 Bento Cols, Zero Glow & Zero Gradient, Overflow-safe)
+  // Unified Minimalist Summary Stats Card (Hairline Divided, Zero Glow)
   Widget _buildQuickStatsSection(String lastExamDate, int totalVisits) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Card 1: Last Exam (Solid Primary, Zero Glow)
-        Expanded(
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 14.0),
-            constraints: const BoxConstraints(minHeight: 110),
-            decoration: BoxDecoration(
-              color: AppColors.primary,
-              borderRadius: BorderRadius.circular(18.0),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(8.0),
-                  ),
-                  child: const Icon(
-                    Icons.event_available_rounded,
-                    color: Colors.white,
-                    size: 18,
-                  ),
-                ),
-                const SizedBox(height: 10.0),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Terakhir Diperiksa',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 11,
-                        color: Colors.white.withValues(alpha: 0.85),
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 2.0),
-                    Text(
-                      lastExamDate,
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 14,
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 18.0, vertical: 16.0),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(20.0),
+        border: Border.all(
+          color: AppColors.borderSubtle.withValues(alpha: 0.85),
+          width: 1.0,
         ),
-        const SizedBox(width: 12.0),
-
-        // Card 2: Total Visits (Surface Container, Zero Glow)
-        Expanded(
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 14.0),
-            constraints: const BoxConstraints(minHeight: 110),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceContainerLowest,
-              borderRadius: BorderRadius.circular(18.0),
-              border: Border.all(
-                color: AppColors.borderSubtle,
-                width: 1.0,
+      ),
+      child: IntrinsicHeight(
+        child: Row(
+          children: [
+            // Stat 1: Last Exam
+            Expanded(
+              child: Row(
+                children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(11.0),
+                    ),
+                    child: const Icon(
+                      Icons.event_available_rounded,
+                      color: AppColors.primary,
+                      size: 19,
+                    ),
+                  ),
+                  const SizedBox(width: 11.0),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          'Terakhir Periksa',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 11,
+                            color: AppColors.textSecondary,
+                            fontWeight: FontWeight.w500,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 2.0),
+                        Text(
+                          lastExamDate,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 13.5,
+                            color: AppColors.textPrimary,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.2,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: AppColors.primary.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(8.0),
-                  ),
-                  child: const Icon(
-                    Icons.history_rounded,
-                    color: AppColors.primary,
-                    size: 18,
-                  ),
-                ),
-                const SizedBox(height: 10.0),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Total Kunjungan',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 11,
-                        color: AppColors.textSecondary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 2.0),
-                    Text(
-                      '$totalVisits Kali',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 14,
-                        color: AppColors.textPrimary,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+
+            // Subtle vertical hairline divider
+            Container(
+              width: 1.0,
+              margin: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 4.0),
+              color: AppColors.borderSubtle.withValues(alpha: 0.9),
             ),
-          ),
+
+            // Stat 2: Total Visits
+            Expanded(
+              child: Row(
+                children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(11.0),
+                    ),
+                    child: const Icon(
+                      Icons.history_rounded,
+                      color: AppColors.primary,
+                      size: 19,
+                    ),
+                  ),
+                  const SizedBox(width: 11.0),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          'Total Kunjungan',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 11,
+                            color: AppColors.textSecondary,
+                            fontWeight: FontWeight.w500,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 2.0),
+                        Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(
+                                text: '$totalVisits',
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 14,
+                                  color: AppColors.textPrimary,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              TextSpan(
+                                text: ' kali',
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 12,
+                                  color: AppColors.textSecondary,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 
-  // Header and Filter Button Row (Squircle Chips)
+  // Header and Filter Button Row (Clean & Understated Chips)
   Widget _buildDaftarPemeriksaanHeader() {
     final bool isFilterActive = _startDate != null || _endDate != null;
 
@@ -1076,8 +1089,8 @@ class _RiwayatPemeriksaanScreenState extends State<RiwayatPemeriksaanScreen> {
           child: Text(
             'Daftar Pemeriksaan',
             style: GoogleFonts.plusJakartaSans(
-              fontSize: 16.5,
-              fontWeight: FontWeight.w800,
+              fontSize: 15.5,
+              fontWeight: FontWeight.w700,
               color: AppColors.textPrimary,
               letterSpacing: -0.2,
             ),
@@ -1103,10 +1116,10 @@ class _RiwayatPemeriksaanScreenState extends State<RiwayatPemeriksaanScreen> {
                 );
               },
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 7.0),
+                padding: const EdgeInsets.symmetric(horizontal: 11.0, vertical: 7.0),
                 decoration: BoxDecoration(
                   color: AppColors.surfaceContainerLowest,
-                  borderRadius: BorderRadius.circular(10.0),
+                  borderRadius: BorderRadius.circular(11.0),
                   border: Border.all(
                     color: AppColors.borderSubtle,
                     width: 1.0,
@@ -1124,7 +1137,7 @@ class _RiwayatPemeriksaanScreenState extends State<RiwayatPemeriksaanScreen> {
                       'Tren',
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 12,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: AppColors.primary,
                       ),
                     ),
@@ -1136,15 +1149,15 @@ class _RiwayatPemeriksaanScreenState extends State<RiwayatPemeriksaanScreen> {
             _SpringButton(
               onTap: _showFilterBottomSheet,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 7.0),
+                padding: const EdgeInsets.symmetric(horizontal: 11.0, vertical: 7.0),
                 decoration: BoxDecoration(
-                  color: isFilterActive 
-                      ? AppColors.primary.withValues(alpha: 0.08) 
+                  color: isFilterActive
+                      ? AppColors.primary.withValues(alpha: 0.08)
                       : AppColors.surfaceContainerLowest,
-                  borderRadius: BorderRadius.circular(10.0),
+                  borderRadius: BorderRadius.circular(11.0),
                   border: Border.all(
-                    color: isFilterActive 
-                        ? AppColors.primary 
+                    color: isFilterActive
+                        ? AppColors.primary.withValues(alpha: 0.4)
                         : AppColors.borderSubtle,
                     width: 1.0,
                   ),
@@ -1152,19 +1165,30 @@ class _RiwayatPemeriksaanScreenState extends State<RiwayatPemeriksaanScreen> {
                 child: Row(
                   children: [
                     Icon(
-                      Icons.filter_list_rounded,
-                      size: 15,
+                      Icons.tune_rounded,
+                      size: 14.5,
                       color: isFilterActive ? AppColors.primary : AppColors.textSecondary,
                     ),
                     const SizedBox(width: 5.0),
                     Text(
-                      isFilterActive ? 'Filter (Aktif)' : 'Filter',
+                      'Filter',
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 12,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: isFilterActive ? AppColors.primary : AppColors.textSecondary,
                       ),
                     ),
+                    if (isFilterActive) ...[
+                      const SizedBox(width: 5.0),
+                      Container(
+                        width: 6,
+                        height: 6,
+                        decoration: const BoxDecoration(
+                          color: AppColors.primary,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -1175,9 +1199,12 @@ class _RiwayatPemeriksaanScreenState extends State<RiwayatPemeriksaanScreen> {
     );
   }
 
-  // Checkup Card widget (Clean, Minimalist, Squircle, Strictly Zero Glow & Zero Gradient)
+  // Checkup Card widget (Minimalist, Airy, Refined Medical Timeline Card)
   Widget _buildCheckupCard(CheckupRecord record, {bool showDetailButton = false}) {
     final isNormal = record.status == 'Normal';
+    final Color statusBg = isNormal ? const Color(0xFFECFDF3) : const Color(0xFFFFF7ED);
+    final Color statusFg = isNormal ? const Color(0xFF15803D) : AppColors.statusWarning;
+    final Color statusDot = isNormal ? const Color(0xFF16A34A) : AppColors.statusWarning;
 
     return _SpringButton(
       onTap: () => _showRecordDetails(record),
@@ -1187,138 +1214,167 @@ class _RiwayatPemeriksaanScreenState extends State<RiwayatPemeriksaanScreen> {
           color: AppColors.surfaceContainerLowest,
           borderRadius: BorderRadius.circular(20.0),
           border: Border.all(
-            color: AppColors.borderSubtle,
+            color: AppColors.borderSubtle.withValues(alpha: 0.85),
             width: 1.0,
           ),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Row 1: Date & Status Badge
+            // Row 1: Date & Status Pill with semantic dot
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      record.day.toUpperCase(),
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 11,
-                        color: AppColors.textSecondary,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.5,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        record.date,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textPrimary,
+                          letterSpacing: -0.2,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2.0),
-                    Text(
-                      record.date,
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimary,
+                      const SizedBox(height: 1.5),
+                      Text(
+                        record.day,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 12,
+                          color: AppColors.textTertiary,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 4.0),
-                  decoration: BoxDecoration(
-                    color: isNormal
-                        ? const Color(0xFFE8F5E9)
-                        : const Color(0xFFFFF3E0),
-                    borderRadius: BorderRadius.circular(8.0),
+                    ],
                   ),
-                  child: Text(
-                    record.status.toUpperCase(),
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w800,
-                      color: isNormal ? const Color(0xFF2E7D32) : AppColors.statusWarning,
-                      letterSpacing: 0.3,
+                ),
+                const SizedBox(width: 8.0),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 5.0),
+                  decoration: BoxDecoration(
+                    color: statusBg,
+                    borderRadius: BorderRadius.circular(999.0),
+                    border: Border.all(
+                      color: statusDot.withValues(alpha: 0.18),
+                      width: 1.0,
                     ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 6,
+                        height: 6,
+                        decoration: BoxDecoration(
+                          color: statusDot,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 6.0),
+                      Text(
+                        record.status,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: statusFg,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 14.0),
-            const Divider(color: AppColors.borderSubtle, height: 1.0),
-            const SizedBox(height: 14.0),
 
-            // Row 2: Vitals Grid (3 columns)
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final gridItems = <Widget>[];
+            // Row 2: Vitals Grid inside subtle tonal container
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 12.0),
+              decoration: BoxDecoration(
+                color: AppColors.backgroundAlt,
+                borderRadius: BorderRadius.circular(14.0),
+              ),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final gridItems = <Widget>[];
 
-                if (record.bloodPressure != null) {
-                  gridItems.add(_buildGridItem(
-                    'Tekanan Darah',
-                    record.bloodPressure!,
-                    'mmHg',
-                    valueColor: !isNormal && record.bloodPressure == '145/95' 
-                        ? AppColors.statusWarning 
-                        : null,
-                  ));
-                }
-                if (record.bloodSugar != null) {
-                  gridItems.add(_buildGridItem('Gula Darah', record.bloodSugar!, 'mg/dL'));
-                }
-                if (record.cholesterol != null) {
-                  gridItems.add(_buildGridItem('Kolesterol', record.cholesterol!, 'mg/dL'));
-                }
-                if (record.uricAcid != null) {
-                  gridItems.add(_buildGridItem('Asam Urat', record.uricAcid!, 'mg/dL'));
-                }
-                if (record.weight != null) {
-                  gridItems.add(_buildGridItem('Berat Badan', record.weight!, 'kg'));
-                }
-                if (record.height != null) {
-                  gridItems.add(_buildGridItem('Tinggi Badan', record.height!, 'cm'));
-                }
-                if (record.hemoglobin != null) {
-                  gridItems.add(_buildGridItem('Hemoglobin', record.hemoglobin!, 'g/dL'));
-                }
-
-                final rows = <Widget>[];
-                for (var i = 0; i < gridItems.length; i += 3) {
-                  final rowChildren = <Widget>[];
-                  for (var j = i; j < i + 3 && j < gridItems.length; j++) {
-                    rowChildren.add(Expanded(child: gridItems[j]));
+                  if (record.bloodPressure != null) {
+                    gridItems.add(_buildGridItem(
+                      'Tekanan Darah',
+                      record.bloodPressure!,
+                      'mmHg',
+                    ));
                   }
-                  while (rowChildren.length < 3) {
-                    rowChildren.add(const Expanded(child: SizedBox()));
+                  if (record.bloodSugar != null) {
+                    gridItems.add(_buildGridItem('Gula Darah', record.bloodSugar!, 'mg/dL'));
                   }
-                  rows.add(Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: rowChildren,
-                  ));
-                  if (i + 3 < gridItems.length) {
-                    rows.add(const SizedBox(height: 14.0));
+                  if (record.cholesterol != null) {
+                    gridItems.add(_buildGridItem('Kolesterol', record.cholesterol!, 'mg/dL'));
                   }
-                }
+                  if (record.uricAcid != null) {
+                    gridItems.add(_buildGridItem('Asam Urat', record.uricAcid!, 'mg/dL'));
+                  }
+                  if (record.weight != null) {
+                    gridItems.add(_buildGridItem('Berat Badan', record.weight!, 'kg'));
+                  }
+                  if (record.height != null) {
+                    gridItems.add(_buildGridItem('Tinggi Badan', record.height!, 'cm'));
+                  }
+                  if (record.hemoglobin != null) {
+                    gridItems.add(_buildGridItem('Hemoglobin', record.hemoglobin!, 'g/dL'));
+                  }
 
-                return Column(children: rows);
-              },
+                  if (gridItems.isEmpty) {
+                    return Text(
+                      'Belum ada parameter tercatat',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 12,
+                        color: AppColors.textTertiary,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    );
+                  }
+
+                  final rows = <Widget>[];
+                  for (var i = 0; i < gridItems.length; i += 3) {
+                    final rowChildren = <Widget>[];
+                    for (var j = i; j < i + 3 && j < gridItems.length; j++) {
+                      rowChildren.add(Expanded(child: gridItems[j]));
+                    }
+                    while (rowChildren.length < 3) {
+                      rowChildren.add(const Expanded(child: SizedBox()));
+                    }
+                    rows.add(Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: rowChildren,
+                    ));
+                    if (i + 3 < gridItems.length) {
+                      rows.add(const SizedBox(height: 12.0));
+                    }
+                  }
+
+                  return Column(children: rows);
+                },
+              ),
             ),
 
-            // Row 3: "Lihat Rincian" Clean Affordance
+            // Row 3: Minimal "Lihat Rincian" Affordance
             if (showDetailButton) ...[
-              const SizedBox(height: 14.0),
-              const Divider(color: AppColors.borderSubtle, height: 1.0),
-              const SizedBox(height: 10.0),
+              const SizedBox(height: 12.0),
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
                   Text(
-                    'Lihat Rincian Lengkap',
+                    'Lihat rincian',
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 12,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: AppColors.primary,
                     ),
                   ),
-                  const SizedBox(width: 4.0),
+                  const SizedBox(width: 2.0),
                   const Icon(
                     Icons.chevron_right_rounded,
                     size: 16,
@@ -1340,14 +1396,14 @@ class _RiwayatPemeriksaanScreenState extends State<RiwayatPemeriksaanScreen> {
         Text(
           label,
           style: GoogleFonts.plusJakartaSans(
-            fontSize: 11,
+            fontSize: 10.5,
             color: AppColors.textSecondary,
             fontWeight: FontWeight.w500,
           ),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
-        const SizedBox(height: 4.0),
+        const SizedBox(height: 3.0),
         Row(
           crossAxisAlignment: CrossAxisAlignment.baseline,
           textBaseline: TextBaseline.alphabetic,
@@ -1359,17 +1415,18 @@ class _RiwayatPemeriksaanScreenState extends State<RiwayatPemeriksaanScreen> {
                   fontSize: 14.5,
                   fontWeight: FontWeight.w700,
                   color: valueColor ?? AppColors.textPrimary,
+                  letterSpacing: -0.2,
                 ),
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-            const SizedBox(width: 2.0),
+            const SizedBox(width: 2.5),
             Text(
               unit,
               style: GoogleFonts.plusJakartaSans(
-                fontSize: 10.5,
-                color: AppColors.textSecondary,
-                fontWeight: FontWeight.normal,
+                fontSize: 10,
+                color: AppColors.textTertiary,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ],
@@ -1378,15 +1435,15 @@ class _RiwayatPemeriksaanScreenState extends State<RiwayatPemeriksaanScreen> {
     );
   }
 
-  // Empty state when filters return nothing (Clean & Squircle)
+  // Empty state when filters return nothing (Minimalist & Clean)
   Widget _buildEmptyState() {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 40.0, horizontal: 20.0),
+      padding: const EdgeInsets.symmetric(vertical: 44.0, horizontal: 24.0),
       decoration: BoxDecoration(
         color: AppColors.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(20.0),
         border: Border.all(
-          color: AppColors.borderSubtle,
+          color: AppColors.borderSubtle.withValues(alpha: 0.85),
           width: 1.0,
         ),
       ),
@@ -1394,24 +1451,26 @@ class _RiwayatPemeriksaanScreenState extends State<RiwayatPemeriksaanScreen> {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Container(
-            padding: const EdgeInsets.all(14.0),
+            width: 56,
+            height: 56,
             decoration: BoxDecoration(
               color: AppColors.primary.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(14.0),
+              borderRadius: BorderRadius.circular(16.0),
             ),
             child: const Icon(
-              Icons.search_off_rounded,
+              Icons.event_note_outlined,
               color: AppColors.primary,
-              size: 36,
+              size: 28,
             ),
           ),
-          const SizedBox(height: 14.0),
+          const SizedBox(height: 16.0),
           Text(
             'Tidak Ada Catatan Riwayat',
             style: GoogleFonts.plusJakartaSans(
-              fontSize: 16,
+              fontSize: 15.5,
               fontWeight: FontWeight.w700,
               color: AppColors.textPrimary,
+              letterSpacing: -0.2,
             ),
           ),
           const SizedBox(height: 6.0),
@@ -1421,24 +1480,28 @@ class _RiwayatPemeriksaanScreenState extends State<RiwayatPemeriksaanScreen> {
             style: GoogleFonts.plusJakartaSans(
               fontSize: 13,
               color: AppColors.textSecondary,
-              height: 1.4,
+              height: 1.45,
             ),
           ),
-          const SizedBox(height: 18.0),
+          const SizedBox(height: 20.0),
           _SpringButton(
             onTap: _resetFilter,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 10.0),
+              padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 10.5),
               decoration: BoxDecoration(
-                color: AppColors.primary,
+                color: AppColors.primary.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(12.0),
+                border: Border.all(
+                  color: AppColors.primary.withValues(alpha: 0.2),
+                  width: 1.0,
+                ),
               ),
               child: Text(
                 'Atur Ulang Filter',
                 style: GoogleFonts.plusJakartaSans(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
-                  color: Colors.white,
+                  color: AppColors.primary,
                 ),
               ),
             ),
