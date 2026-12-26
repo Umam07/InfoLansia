@@ -216,9 +216,9 @@ class _DetailPasienScreenState extends State<DetailPasienScreen> {
         ),
         child: Column(
           children: [
-            const SizedBox(height: 24.0),
+            const SizedBox(height: 16.0),
             _buildProfileHeader(context, isMale),
-            const SizedBox(height: 24.0),
+            const SizedBox(height: 16.0),
             _buildPersonalInfoCard(context),
             const SizedBox(height: 24.0),
             _buildScreeningHistory(context),
@@ -281,132 +281,128 @@ class _DetailPasienScreenState extends State<DetailPasienScreen> {
     );
   }
 
-  // Profile Section Header (Clean, Minimal, Zero Glow)
   Widget _buildProfileHeader(BuildContext context, bool isMale) {
-    Color statusBgColor;
-    Color statusTextColor;
-    Color statusBorderColor;
-    Color statusDotColor;
+    final Color statusBgColor;
+    final Color statusTextColor;
+    final Color statusDotColor;
 
     if (_healthStatus == 'Kesehatan Stabil' ||
         _healthStatus.contains('Terkontrol') ||
         _healthStatus == 'Normal') {
-      statusBgColor = const Color(0xFFE8F5E9);
-      statusTextColor = const Color(0xFF2E7D32);
-      statusBorderColor = const Color(0xFFA5D6A7);
-      statusDotColor = const Color(0xFF2E7D32);
+      statusBgColor = AppColors.primary.withValues(alpha: 0.09);
+      statusTextColor = AppColors.primary;
+      statusDotColor = AppColors.primary;
     } else if (_healthStatus == 'Pantauan Sedang' ||
         _healthStatus.contains('Dipantau')) {
-      statusBgColor = const Color(0xFFFFF3E0);
-      statusTextColor = AppColors.statusWarning;
-      statusBorderColor = const Color(0xFFFFCC80);
+      statusBgColor = AppColors.statusWarning.withValues(alpha: 0.11);
+      statusTextColor = const Color(0xFFB45309);
       statusDotColor = AppColors.statusWarning;
     } else if (_healthStatus == 'Belum Ada Skrining') {
       statusBgColor = AppColors.surfaceContainerLow;
       statusTextColor = AppColors.textSecondary;
-      statusBorderColor = AppColors.borderSubtle;
       statusDotColor = AppColors.outline;
     } else {
-      statusBgColor = const Color(0xFFFFEBEE);
+      statusBgColor = AppColors.error.withValues(alpha: 0.09);
       statusTextColor = AppColors.error;
-      statusBorderColor = const Color(0xFFFFCDD2);
       statusDotColor = AppColors.error;
     }
 
+    final avatarTint = isMale ? AppColors.tertiary : AppColors.primary;
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20.0),
-      child: Column(
-        children: [
-          // Initials Avatar
-          Center(
-            child: Container(
-              width: 92,
-              height: 92,
+      child: Container(
+        padding: const EdgeInsets.all(18.0),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceContainerLowest,
+          borderRadius: BorderRadius.circular(20.0),
+          border: Border.all(
+            color: AppColors.borderSubtle.withValues(alpha: 0.8),
+            width: 1.0,
+          ),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Container(
+              width: 56,
+              height: 56,
               decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: isMale
-                    ? AppColors.tertiary.withValues(alpha: 0.12)
-                    : AppColors.primary.withValues(alpha: 0.12),
-                border: Border.all(
-                  color: (isMale ? AppColors.tertiary : AppColors.primary)
-                      .withValues(alpha: 0.25),
-                  width: 2.5,
-                ),
+                color: avatarTint.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(16.0),
               ),
-              child: Center(
-                child: Text(
-                  _getInitials(_name),
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 32,
-                    fontWeight: FontWeight.w800,
-                    color: isMale ? AppColors.tertiary : AppColors.primary,
-                  ),
+              alignment: Alignment.center,
+              child: Text(
+                _getInitials(_name),
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  color: avatarTint,
+                  letterSpacing: -0.3,
                 ),
               ),
             ),
-          ),
-          const SizedBox(height: 16.0),
-
-          // Name
-          Text(
-            _name,
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 22,
-              fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary,
-              letterSpacing: -0.4,
-            ),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 6.0),
-
-          // Age & Gender Info
-          Text(
-            '$_age Tahun • $_gender',
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textSecondary,
-            ),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 12.0),
-
-          // Health Status Badge
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 6.0),
-            decoration: BoxDecoration(
-              color: statusBgColor,
-              borderRadius: BorderRadius.circular(20.0),
-              border: Border.all(
-                color: statusBorderColor,
-                width: 1.0,
+            const SizedBox(width: 14.0),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    _name,
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 18.5,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textPrimary,
+                      letterSpacing: -0.35,
+                      height: 1.2,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 8.0),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10.0,
+                      vertical: 4.5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: statusBgColor,
+                      borderRadius: BorderRadius.circular(8.0),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 6,
+                          height: 6,
+                          decoration: BoxDecoration(
+                            color: statusDotColor,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 6.0),
+                        Flexible(
+                          child: Text(
+                            _healthStatus,
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: statusTextColor,
+                              letterSpacing: 0.1,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 7,
-                  height: 7,
-                  decoration: BoxDecoration(
-                    color: statusDotColor,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: 7.0),
-                Text(
-                  _healthStatus,
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: statusTextColor,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
